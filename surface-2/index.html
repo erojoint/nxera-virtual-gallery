@@ -197,16 +197,17 @@ const GALLERY = {
   // subject already filled in.
   inquireEmail: 'info@nxeraartgallery.com',
   inquirePage: 'https://nxeraartgallery.com/contact',
-  // Walls. Upper wall, panelled lower wall (dado), and trim (chair rail,
-  // skirting board, cornice). For a plain white-cube look use:
-  //   wallColor: 0xf3f1ed, dadoHeight: 0, lettering: '#111'
-  wallColor: 0xa35749,        // terracotta upper wall
-  dadoColor: 0xa9ada6,        // grey panelled lower wall
-  trimColor: 0x9b9f98,        // chair rail and skirting board
-  dadoHeight: 0.95,           // height of the chair rail in metres (0 = no panelling)
-  lettering: '#f4efe7',       // colour of the artist names on the wall
-  floor: 'oak',               // 'oak' floorboards, or 'grey' concrete
-  floorColor: '#bdb8b0',      // used when floor is 'grey'
+  // Walls. For a plain white-cube look use:
+  //   wallColor: 0xf3f1ed, skirtColor: 0xe6e2dc, lettering: '#111'
+  // For a panelled lower wall (dado) set dadoHeight to e.g. 0.95.
+  wallColor: 0xc24a39,        // terracotta red
+  skirtColor: 0xb98a55,       // warm wood skirting board along the floor
+  dadoHeight: 0,              // panelled lower wall height in metres (0 = none)
+  dadoColor: 0xa9ada6,        // panelled lower wall colour (when dadoHeight > 0)
+  trimColor: 0x9b9f98,        // chair rail colour (when dadoHeight > 0)
+  lettering: '#f6f1ea',       // colour of the artist names on the wall
+  floor: 'concrete',          // 'concrete' (light polished), 'oak' floorboards, or 'grey'
+  floorColor: '#e6e4df',      // concrete colour (lighter = whiter)
 };
 
 const STATEMENT = {
@@ -783,8 +784,29 @@ function oakTexture() {
   }
   return canvasTex(c, [RX / 2.2, RZ / 2.2]);
 }
+function concreteTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1024;
+  const g = c.getContext('2d'), rnd = (a, b) => a + Math.random() * (b - a);
+  g.fillStyle = GALLERY.floorColor; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 260; i++) {                       // soft cloudy patches
+    const x = rnd(0, 1024), y = rnd(0, 1024), r = rnd(40, 180);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const dark = Math.random() < 0.5;
+    gr.addColorStop(0, dark ? 'rgba(120,115,105,0.07)' : 'rgba(255,255,255,0.08)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const img = g.getImageData(0, 0, 1024, 1024), d = img.data;    // fine grain
+  for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 9; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+  g.fillStyle = 'rgba(90,85,78,0.22)';                    // saw-cut joints
+  g.fillRect(0, 0, 1024, 2); g.fillRect(0, 0, 2, 1024);
+  return canvasTex(c, [RX / 4, RZ / 4]);
+}
 function floorTexture() {
   if (GALLERY.floor === 'oak') return oakTexture();
+  if (GALLERY.floor === 'concrete') return concreteTexture();
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const g = c.getContext('2d');
@@ -795,7 +817,7 @@ function floorTexture() {
   g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 2; g.strokeRect(1, 1, 510, 510);
   return canvasTex(c, [RX, RZ]);
 }
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(RX * 2, RZ * 2), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: GALLERY.floor === 'oak' ? 0.5 : 0.6 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(RX * 2, RZ * 2), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: GALLERY.floor === 'grey' ? 0.6 : 0.5 }));
 floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
 
@@ -814,7 +836,8 @@ for (let z = -RZ + 3; z < RZ; z += 4) {
 const wallMat = new THREE.MeshStandardMaterial({ color: GALLERY.wallColor, roughness: 0.95 });
 const trimMat = new THREE.MeshStandardMaterial({ color: GALLERY.trimColor, roughness: 0.7 });
 const corniceMat = new THREE.MeshStandardMaterial({ color: 0xf1ede6, roughness: 0.8 });
-const DADO = Math.max(0, GALLERY.dadoHeight || 0), SKIRT = 0.14;
+const skirtMat = new THREE.MeshStandardMaterial({ color: GALLERY.skirtColor ?? GALLERY.trimColor, roughness: 0.6 });
+const DADO = Math.max(0, GALLERY.dadoHeight || 0), SKIRT = 0.16;
 const wallMeshes = [];
 
 // Vertical panel grooves for the lower wall (tinted by dadoColor).
@@ -850,7 +873,7 @@ function dress(cx, cz, len, nx, nz, cornice) {
     bar(cx, cz, len, nx, nz, DADO, 0.06, 0.04, trimMat);
     bar(cx, cz, len, nx, nz, DADO - 0.055, 0.02, 0.025, trimMat);
   }
-  bar(cx, cz, len, nx, nz, SKIRT / 2, SKIRT, 0.025, trimMat);
+  bar(cx, cz, len, nx, nz, SKIRT / 2, SKIRT, 0.025, skirtMat);
   if (cornice) bar(cx, cz, len, nx, nz, RH - 0.09, 0.18, 0.07, corniceMat);
 }
 
@@ -874,9 +897,9 @@ SOLIDS.forEach(([x, z, sx, sz, h], k) => {
     dress(x + sx / 2, z, sz, 1, 0);
   } else if (entrance) {                           // entrance wall: front stays clear for the wall text, back is dressed
     dress(x, z - sz / 2, sx, 0, -1);
-    bar(x, z + sz / 2, sx, 0, 1, SKIRT / 2, SKIRT, 0.025, trimMat);
+    bar(x, z + sz / 2, sx, 0, 1, SKIRT / 2, SKIRT, 0.025, skirtMat);
   }
-  const cap = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.04, 0.05, sz + 0.04), trimMat);   // finished top edge
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.04, 0.05, sz + 0.04), corniceMat);   // finished top edge
   cap.position.set(x, h + 0.025, z);
   scene.add(cap);
 });
@@ -923,7 +946,7 @@ function poolTexture() {
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
   return canvasTex(c);
 }
-const poolMat = new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: GALLERY.dadoHeight ? 0.3 : 0.55 });
+const poolMat = new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: new THREE.Color(GALLERY.wallColor).getHSL({}).l < 0.6 ? 0.28 : 0.55 });
 
 function makePlaque(w) {
   const c = document.createElement('canvas');
