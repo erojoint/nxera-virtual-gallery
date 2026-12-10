@@ -1,4 +1,4 @@
-cd ..<!-- virtual-gallery/index.html -->
+<!-- virtual-gallery/index.html -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -197,8 +197,16 @@ const GALLERY = {
   // subject already filled in.
   inquireEmail: 'info@nxeraartgallery.com',
   inquirePage: 'https://nxeraartgallery.com/contact',
-  wallColor: 0xf3f1ed,
-  floorColor: '#bdb8b0',
+  // Walls. Upper wall, panelled lower wall (dado), and trim (chair rail,
+  // skirting board, cornice). For a plain white-cube look use:
+  //   wallColor: 0xf3f1ed, dadoHeight: 0, lettering: '#111'
+  wallColor: 0xa35749,        // terracotta upper wall
+  dadoColor: 0xa9ada6,        // grey panelled lower wall
+  trimColor: 0x9b9f98,        // chair rail and skirting board
+  dadoHeight: 0.95,           // height of the chair rail in metres (0 = no panelling)
+  lettering: '#f4efe7',       // colour of the artist names on the wall
+  floor: 'oak',               // 'oak' floorboards, or 'grey' concrete
+  floorColor: '#bdb8b0',      // used when floor is 'grey'
 };
 
 const STATEMENT = {
@@ -749,7 +757,34 @@ function canvasTex(c, repeat) {
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
   return t;
 }
+function oakTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 1024;
+  const g = c.getContext('2d');
+  const rows = 12, ph = 1024 / rows, rnd = (a, b) => a + Math.random() * (b - a);
+  for (let r = 0; r < rows; r++) {
+    let x = -rnd(0, 700);
+    while (x < 1024) {
+      const len = rnd(500, 900), l = rnd(52, 62), hue = rnd(30, 36);
+      g.fillStyle = `hsl(${hue}, ${rnd(30, 38)}%, ${l}%)`;
+      g.fillRect(x, r * ph, len, ph);
+      for (let k = 0; k < 14; k++) {                     // grain
+        g.strokeStyle = `hsla(${hue - 4}, 35%, ${l - rnd(8, 16)}%, ${rnd(0.12, 0.3)})`;
+        g.lineWidth = rnd(0.6, 1.6);
+        const y0 = r * ph + rnd(3, ph - 3), amp = rnd(0.5, 3), fr = rnd(0.004, 0.02);
+        g.beginPath();
+        for (let xx = Math.max(0, x); xx < Math.min(1024, x + len); xx += 8) g.lineTo(xx, y0 + Math.sin(xx * fr) * amp);
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(40,25,10,0.35)'; g.fillRect(x, r * ph, 2, ph);   // end joint
+      x += len;
+    }
+    g.fillStyle = 'rgba(40,25,10,0.4)'; g.fillRect(0, r * ph, 1024, 2);      // seam
+  }
+  return canvasTex(c, [RX / 2.2, RZ / 2.2]);
+}
 function floorTexture() {
+  if (GALLERY.floor === 'oak') return oakTexture();
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const g = c.getContext('2d');
@@ -760,7 +795,7 @@ function floorTexture() {
   g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 2; g.strokeRect(1, 1, 510, 510);
   return canvasTex(c, [RX, RZ]);
 }
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(RX * 2, RZ * 2), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.6 }));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(RX * 2, RZ * 2), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: GALLERY.floor === 'oak' ? 0.5 : 0.6 }));
 floor.rotation.x = -Math.PI / 2;
 scene.add(floor);
 
@@ -777,29 +812,74 @@ for (let z = -RZ + 3; z < RZ; z += 4) {
 }
 
 const wallMat = new THREE.MeshStandardMaterial({ color: GALLERY.wallColor, roughness: 0.95 });
-const baseMat = new THREE.MeshBasicMaterial({ color: 0xd2cec7 });
+const trimMat = new THREE.MeshStandardMaterial({ color: GALLERY.trimColor, roughness: 0.7 });
+const corniceMat = new THREE.MeshStandardMaterial({ color: 0xf1ede6, roughness: 0.8 });
+const DADO = Math.max(0, GALLERY.dadoHeight || 0), SKIRT = 0.14;
 const wallMeshes = [];
+
+// Vertical panel grooves for the lower wall (tinted by dadoColor).
+function panelTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 8;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 8);
+  g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(0, 0, 3, 8);
+  g.fillStyle = 'rgba(0,0,0,0.08)'; g.fillRect(3, 0, 3, 8);
+  g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(6, 0, 2, 8);
+  const t = canvasTex(c);
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+const panelTex = DADO ? panelTexture() : null;
+
+// A straight bar (chair rail, skirting, cornice) along a wall face.
+function bar(cx, cz, len, nx, nz, y, h, d, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, d), mat);
+  m.position.set(cx + nx * d / 2, y, cz + nz * d / 2);
+  m.lookAt(m.position.x + nx, y, m.position.z + nz);
+  scene.add(m);
+}
+// Panelled lower wall + chair rail + skirting on one wall face (cx, cz = point on the face, n = facing direction).
+function dress(cx, cz, len, nx, nz, cornice) {
+  if (DADO) {
+    const t = panelTex.clone(); t.needsUpdate = true; t.repeat.set(len / 0.42, 1);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(len, DADO - SKIRT), new THREE.MeshStandardMaterial({ color: GALLERY.dadoColor, map: t, roughness: 0.85 }));
+    p.position.set(cx + nx * 0.012, SKIRT + (DADO - SKIRT) / 2, cz + nz * 0.012);
+    p.lookAt(p.position.x + nx, p.position.y, p.position.z + nz);
+    scene.add(p);
+    bar(cx, cz, len, nx, nz, DADO, 0.06, 0.04, trimMat);
+    bar(cx, cz, len, nx, nz, DADO - 0.055, 0.02, 0.025, trimMat);
+  }
+  bar(cx, cz, len, nx, nz, SKIRT / 2, SKIRT, 0.025, trimMat);
+  if (cornice) bar(cx, cz, len, nx, nz, RH - 0.09, 0.18, 0.07, corniceMat);
+}
+
 for (const [cx, cz, len, nx, nz] of [[0, -RZ, RX * 2, 0, 1], [RX, 0, RZ * 2, -1, 0], [0, RZ, RX * 2, 0, -1], [-RX, 0, RZ * 2, 1, 0]]) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(len, RH), wallMat);
   m.position.set(cx, RH / 2, cz);
   m.lookAt(cx + nx, RH / 2, cz + nz);
   scene.add(m); wallMeshes.push(m);
-  const b = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.08), baseMat);
-  b.position.set(cx + nx * 0.005, 0.04, cz + nz * 0.005);
-  b.lookAt(cx + nx, 0.04, cz + nz);
-  scene.add(b);
+  dress(cx, cz, len, nx, nz, true);
 }
 
 // Free-standing walls: two partitions and the entrance (title) wall. [centreX, centreZ, sizeX, sizeZ, height]
 const SOLIDS = [[-8, -1.5, 0.2, 17, PART_H], [8, -1.5, 0.2, 17, PART_H], [0, 6.5, 10, 0.3, 4.6]];
-for (const [x, z, sx, sz, h] of SOLIDS) {
+SOLIDS.forEach(([x, z, sx, sz, h], k) => {
   const m = new THREE.Mesh(new THREE.BoxGeometry(sx, h, sz), wallMat);
   m.position.set(x, h / 2, z);
   scene.add(m); wallMeshes.push(m);
-  const b = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.01, 0.08, sz + 0.01), baseMat);
-  b.position.set(x, 0.04, z);
-  scene.add(b);
-}
+  const entrance = k === SOLIDS.length - 1;
+  if (sz > sx) {                                   // partition running north–south: dress both long sides
+    dress(x - sx / 2, z, sz, -1, 0);
+    dress(x + sx / 2, z, sz, 1, 0);
+  } else if (entrance) {                           // entrance wall: front stays clear for the wall text, back is dressed
+    dress(x, z - sz / 2, sx, 0, -1);
+    bar(x, z + sz / 2, sx, 0, 1, SKIRT / 2, SKIRT, 0.025, trimMat);
+  }
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(sx + 0.04, 0.05, sz + 0.04), trimMat);   // finished top edge
+  cap.position.set(x, h + 0.025, z);
+  scene.add(cap);
+});
 const RECTS = SOLIDS.map(([x, z, sx, sz]) => ({ x0: x - sx / 2, x1: x + sx / 2, z0: z - sz / 2, z1: z + sz / 2 }));
 
 /* ---------- hanging route: wall faces in visiting order (left → right as you face them) ---------- */
@@ -843,7 +923,7 @@ function poolTexture() {
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
   return canvasTex(c);
 }
-const poolMat = new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55 });
+const poolMat = new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: GALLERY.dadoHeight ? 0.3 : 0.55 });
 
 function makePlaque(w) {
   const c = document.createElement('canvas');
@@ -869,9 +949,9 @@ function makeSign(name) {
   g.font = big;
   const wName = g.measureText(name).width;
   c.width = Math.ceil(Math.max(wName, 520) + 20); c.height = 230;
-  g.font = big; g.fillStyle = '#111'; g.textBaseline = 'alphabetic';
+  g.font = big; g.fillStyle = GALLERY.lettering || '#111'; g.textBaseline = 'alphabetic';
   g.fillText(name, 4, 120);
-  g.font = '500 ' + small; g.fillStyle = '#4a4a4a';
+  g.font = '500 ' + small; g.fillStyle = GALLERY.lettering || '#4a4a4a'; g.globalAlpha = 0.8;
   g.fillText('ABOUT THE ARTIST  ›', 6, 196);
   const k = 0.0008;                                    // metres per canvas pixel (size of the lettering)
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(c.width * k, c.height * k), new THREE.MeshBasicMaterial({ map: canvasTex(c), transparent: true }));
@@ -915,6 +995,8 @@ function buildEntrance() {
   const W = 3200, H = 2100, c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
+  g.fillStyle = '#f7f4ef'; g.fillRect(0, 0, W, H);
+  g.translate(40, 30);
   g.fillStyle = '#111';
   g.font = '500 260px "Helvetica Neue", Helvetica, Arial, sans-serif';
   spaced(g, GALLERY.exhibition.toUpperCase(), 40, 280, 40);
@@ -936,7 +1018,7 @@ function buildEntrance() {
   g.font = '500 32px "Helvetica Neue", Helvetica, Arial, sans-serif';
   STATEMENT.signature.split('\n').forEach((l, i) => g.fillText(l, 46 + colW + 100, top + perCol * lh + 20 + i * 44));
   g.fillStyle = '#888'; g.font = '30px "Helvetica Neue", Helvetica, Arial, sans-serif';
-  g.fillText(isTouch ? 'Tap to read the statement' : 'Click to read the statement', 46, H - 40);
+  g.fillText(isTouch ? 'Tap to read the statement' : 'Click to read the statement', 46, H - 110);
 
   const wM = 6.4, hM = wM * H / W, z = 6.5 + 0.15 + 0.006;
   const board = new THREE.Mesh(new THREE.PlaneGeometry(wM, hM), new THREE.MeshBasicMaterial({ map: canvasTex(c), transparent: true }));
@@ -988,6 +1070,8 @@ for (const w of WORKS) {
 }
 
 const GAP = 0.7, ARTIST_GAP = 1.7;
+// Centre height of a work: eye level, but always clear of the chair rail.
+const hangY = w => Math.max(CENTER, (DADO ? DADO + 0.2 : 0.3) + w.h / 2);
 const artistInfo = ARTISTS.map(() => ({}));
 let fi = 0, cur = MARGIN;
 const room = len => cur + len <= FACES[fi].len - MARGIN;
@@ -1005,8 +1089,7 @@ ARTISTS.forEach((a, ai) => {
     if (!room(slotW(w))) nextFace();
     const f = FACES[fi];
     if (!signPlaced) {
-      const tallest = Math.max(...ws.map(x => x.h));
-      const sy = CENTER + tallest / 2 + 0.12 + sign.h / 2;
+      const sy = Math.max(...ws.map(x => hangY(x) + x.h / 2)) + 0.12 + sign.h / 2;
       const sp = new V3(f.ax + f.t.x * (cur + sign.w / 2), sy, f.az + f.t.z * (cur + sign.w / 2));
       sign.mesh.position.set(sp.x + f.n.x * 0.006, sy, sp.z + f.n.z * 0.006);
       sign.mesh.lookAt(sign.mesh.position.x + f.n.x, sy, sign.mesh.position.z + f.n.z);
@@ -1016,7 +1099,7 @@ ARTISTS.forEach((a, ai) => {
       signPlaced = true;
     }
     const s = cur + w.w / 2;
-    w.pos = new V3(f.ax + f.t.x * s, CENTER, f.az + f.t.z * s);
+    w.pos = new V3(f.ax + f.t.x * s, hangY(w), f.az + f.t.z * s);
     w.normal = new V3(f.n.x, 0, f.n.z);
     const info = artistInfo[ai];
     if (info.fi === fi && cur < info.s1 && cur + slotW(w) > info.s0) w.signTop = info.top;   // the name is above this work
