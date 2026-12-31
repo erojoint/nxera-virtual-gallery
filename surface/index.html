@@ -1,0 +1,422 @@
+<!-- surface/index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Surface · Nxera Art Gallery</title>
+<link rel="stylesheet" href="../engine/gallery.css?v=3">
+</head>
+<body>
+<script type="module">
+import { startGallery } from '../engine/gallery.js?v=3';
+
+const ASSETS = {
+  "poster": "assets/poster.jpg",
+  "ero_iamu": "assets/ero-iamu.jpg",
+  "domingos_red_rust": "assets/domingos-red-rust.jpg"
+};
+
+/* =====================================================================
+   CONFIG — edit this part only
+   - Artists hang in the order listed below, each with their own wall
+     section. Works hang in the order listed inside each artist.
+   - size: as in the catalog, e.g. '24 × 20 in' or '61 × 51 cm'. The work
+     is hung at its real size (the longer side of the size = the longer
+     side of the picture).
+   - hang (optional): the long side in metres, for works with no physical
+     size (pixels, video, size ranges).
+   - frame: 'none' (unframed canvas, shows its edge), 'black', 'white', 'wood'.
+   - price: any text, e.g. '$3,400', 'Sold', 'Price on request'. Leave ''
+     to show no price.
+   - Short text goes inside single quotes 'like this'. Long text with
+     paragraphs or quotes goes inside backticks `like this`.
+   - Sculptures: add  display: 'pedestal', pieces: [cut-out images],
+     pieceHeight: 0.14 (height of the tallest piece in metres) and
+     pedestals: 1, 2 or 3. Each piece is a photo with a transparent
+     background (PNG/WebP) and stands on a pedestal in front of the wall.
+   - video (optional): an .mp4 file in the same folder as this page. On a
+     wall work the video plays silently on the wall like a screen when a
+     visitor is near; a "Watch video" button plays it full screen with
+     sound. On a sculpture it adds only the "Watch video" button.
+   - ASSETS.xxx are image files in this exhibition's assets folder (works
+     that are not on the website yet). You can replace them with a
+     Squarespace image link.
+   - sold: true  shows a red dot and "Sold" next to the price.
+   - display: 'hanging' with backSrc: (the back image) hangs a double-sided
+     work from the ceiling, standing out from the wall, so visitors can
+     walk around it; the panel gets an "Other side" button.
+   - videoInset: [left, top, right, bottom] (fractions of the image) plays
+     the video inside that part of the work instead of over the whole work.
+   ===================================================================== */
+const GALLERY = {
+  gallery: 'Nxera Art Gallery',
+  logo: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/92ec8965-4e69-4653-b858-ab9022658d84/Logo+-+Black.jpg?format=500w',
+  exhibition: 'Surface',
+  subtitle: 'International Group Exhibition',
+  dates: 'May 29 – June 3, 2026',
+  reception: 'Opening reception · Friday, May 29, 6:00 – 8:30 PM',
+  venue: '616 E 9th Street, East Village, Manhattan, New York',
+  curator: 'Curated by M. Kara',
+  inquireEmail: 'info@nxeraartgallery.com',
+  inquirePage: 'https://nxeraartgallery.com/contact',
+  // Walls: the poster's palette — ivory walls, an oxblood entrance wall, charcoal floor
+  wallColor: 0xece3d3,        // ivory
+  entranceColor: 0x4a1416,    // oxblood, front of the entrance wall only
+  skirtColor: 0x3b3a3a,       // charcoal skirting board
+  dadoHeight: 0,
+  dadoColor: 0xa9ada6,
+  trimColor: 0x9b9f98,
+  lettering: '#4a1416',       // artist names on the wall, in the poster's oxblood
+  floor: 'concrete',
+  floorColor: '#55565a',      // charcoal concrete
+};
+
+const STATEMENT = {
+  title: 'Curatorial Statement',
+  signature: 'M. Kara\nCurator | NXERA Art Gallery',
+  text: `SURFACE is an international contemporary art exhibition bringing together 30 artists from diverse cultural and geographical backgrounds to explore the concept of surface as a site of memory, identity, transformation, and human experience.
+
+Featuring painting, sculpture, installation, video art, photography, digital media, and mixed-media works, the exhibition examines surface not merely as an outer layer, but as a space where personal histories, cultural narratives, and emotional traces are revealed, concealed, and preserved.
+
+Through a wide range of materials, techniques, and artistic approaches, the participating artists investigate themes of visibility and concealment, fragmentation and reconstruction, presence and absence. The exhibition encourages viewers to move beyond first impressions and engage with the multiple layers embedded within both the artworks and the stories they carry.
+
+Presented in a hybrid format combining physical and digital works, SURFACE reflects the evolving landscape of contemporary artistic practice while creating a platform for dialogue among artists from different parts of the world.
+
+Rather than offering definitive interpretations, SURFACE invites audiences to look closer, question what lies beneath appearances, and consider the many layers that shape individual and collective experience.`,
+  poster: ASSETS.poster,
+};
+
+const ARTISTS = [
+  // Still to add when details arrive: M. Kara, Pınar Tuba Biçmen.
+  {
+    name: 'Washington Rhodes',
+    about: `In the Surface Exhibition at Nxera Art Gallery, contemporary artist Washington Rhodes presents a powerful interrogation of the physical and metaphorical boundaries that define the human experience. Through his evocative anthropomorphic series, Rhodes explores the "surface" as a site of both containment and resistance. Central to his practice is the recurring "box motif"; a potent symbol used to challenge and dismantle the restrictive societal narratives often imposed upon communities of color.
+
+Drawing from his transformative tenure as an educator in underserved communities, Rhodes infuses his compositions with a raw, urgent social commentary. His work transcends mere representation, utilizing visually compelling forms to invite viewers into a dialogue on the human condition across space and time. By reimagining the surface of the canvas as a landscape for introspection and justice, Rhodes offers a fresh, emotionally resonant perspective that aligns with Nxera’s mission to showcase the "raw, the real, and the layered."`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/b5ae4305-c67e-4d80-8fca-3556b55bde8e/Washington+Rhodes-+I+know+why+the+Blue+Boy+Sings.jpg?format=2500w', title: 'I Know Why the Caged Bird Sings', year: '', medium: 'Acrylic on canvas', size: '24 × 36 in', price: '$4,800', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Uliana Novak',
+    about: `In the Surface exhibition at Nxera Art Gallery, self-taught artist Uliana Novak presents a compelling body of work that reimagines the canvas as a vital intersection between internal perception and the external world. Currently based in Finland, Novak draws deeply from her background in sociology to explore the "window"—a recurring motif that serves as both a literal surface and a metaphorical lens.
+
+Novak’s practice is a masterful blend of whimsical sketches and satirical depth. Her work utilizes elements of caricature and naïve art to offer a playful, yet profound, commentary on human nature. By weaving together the visual threads of her Russian heritage with her contemporary life in Finland, she expertly navigates the "layered forms" of a complex migrant identity.
+
+In this collection, each painting functions as a transparent boundary where social observation meets personal truth. Her contribution to Surface invites viewers into a genuine dialogue, challenging the audience to look through the painted plane to discover the raw, authentic stories that connect us all. Novak’s work does more than occupy a space; it invites a shared gaze into the intricacies of how we see, and are seen by, the world.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/2a3222d4-b0ae-4d3a-b860-834d6929e7b7/Ulina+Novak-Self+Portrait-81x100cm+-+oil+on+canvas.png?format=2500w', title: 'Self-Portrait with Van Gogh', year: '2024', medium: 'Oil on canvas', size: '32 × 39 in (81 × 100 cm)', price: '$4,600', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/534aaf22-5c7f-4316-b006-cff3cd3413e1/Ulina+Novak-+Carpet+8-100x80cm+-+oil+on+canvas.png?format=2500w', title: 'Carpet', year: '2025', medium: 'Oil on canvas', size: '39 × 32 in (100 × 80 cm)', price: '$4,600', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Keisuke Takeda (Keeesky)',
+    about: `Nxera Art Gallery is proud to introduce Keisuke Takeda as a cornerstone of our Surface Exhibition, a showcase dedicated to the tactile and transformative power of materiality.
+
+Based in Fujisawa, Japan, and a graduate of London’s Chelsea College of Arts, Takeda brings a sophisticated, international perspective to the exploration of organic texture. His canvases serve as a living dialogue between the natural world and the artist’s hand. By utilizing natural pigments derived from botanical elements, he moves beyond traditional paint to embrace the "atomic fragments" of the earth; grains of sand, petals, and raindrops.
+
+In this exhibition, Takeda’s mastery lies in the weight of the deliberate brushstroke. These gestures are more than marks; they are atmospheric catalysts inspired by the strenuous motion of a dancer. By capturing the resonance of light, shadow, and wind, Takeda visualizes abstract existences that might otherwise disappear.
+
+Within the context of Surface, Takeda invites us to look beneath the pigment. His work is a reminder that there are no unconditional in our world, urging the viewer to ascertain the true value of their surroundings through the raw, unrefined essence of his craft.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/8d525e6d-3590-4392-98b2-00a041aa85b6/Keisuke+Takeda+-+2.JPG?format=2500w', title: 'Sound of Summer Dawn (Inspired by an artist of dancer Megan Castro)', year: 'July 2025', medium: 'Cocoa with medium on cotton, double-sided', size: '160 × 90 cm', price: '$1,202', frame: 'none', description: 'A double-sided work, hung from the ceiling: walk around it, or use “Other side”. Documentation film: youtu.be/2w8Fn1Jtt2g', display: 'hanging', backSrc: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/147e8064-9056-40db-a9e4-aad094b26e36/Keisuke+Takeda+-+3.JPG?format=2500w' },
+    ],
+  },
+  {
+    name: 'Ronald Poirier (1948–2025)',
+    about: `In the Surface Exhibition at Nxera Art Gallery, we honor the enduring legacy of the late Quebecois master, Ronald Poirier (1948–2025). A pivotal figure in the Canadian contemporary landscape for over five decades, Poirier redefined the "surface" not as a mere boundary, but as a site for the "archiving of the soul." His mastery of the "soft ink" technique allowed him to navigate the delicate threshold between technical precision and the dreamlike, creating a unique aesthetic that feels both tangible and transcendent.
+
+Poirier’s practice was deeply rooted in his Quebecois identity, yet his visual language spoke to universal themes of beauty and quiet transformation. As a foundational educator who mentored generations of artists, his work reflects a profound dedication to the "pursuit of beauty" through layered, ethereal forms. His contribution to Surface serves as a poignant "quiet echo"—a testament to a lifetime spent exploring the spaces between form and feeling, leaving a lasting impression that continues to resonate within the global artistic dialogue.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/43648b1a-1cc3-4abb-a1d8-361602b9eb49/Ronald+Poirier+-+La+Rage+Engagee.jpg?format=2500w', title: 'The Engaged Rage', year: '2024', medium: 'Acrylic on canvas', size: '48 × 32 in (122 × 81 cm)', price: '$4,300', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/2a2edcad-e04a-4810-ba66-c2e528b9ec7b/Ronald+Poirier+-+En+equilibre.jpg?format=2500w', title: 'In Balance', year: '2025', medium: 'Acrylic on canvas', size: '67 × 55 in (171 × 140 cm)', price: '$8,800', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Özlem Demirtuğoğlu',
+    about: `NxEra Art Gallery is proud to introduce Özlem Demirtuğoğlu, a contemporary painter whose work redefines the human figure as a landscape of psychological depth. In her practice, the canvas is not merely a surface, but a threshold where the physical body meets the invisible weight of the subconscious.
+
+Working across oil and acrylic, Demirtuğoğlu captures the "surface" of the human experience through suspended gestures and evocative stillness. Her compositions are masterclasses in emotional restraint; by isolating the figure within quiet, often atmospheric voids, she invites the viewer to witness the silent tension between vulnerability and endurance.
+
+For the Surface Exhibition, Demirtuğoğlu’s pieces explore the "tactile tension" of skin and space. Her subjects appear caught in moments of profound inner conflict—frozen in a state of becoming. These are portraits of the soul's resilience, rendered with a surgical yet poetic sensitivity that resonates with our gallery’s commitment to transformative contemporary art.
+
+From her studio in Turkey to the streets of Manhattan, Demirtuğoğlu brings a haunting, universal beauty to the Red & White spotlight, proving that the most complex surfaces are the ones we carry within ourselves.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/f818e657-52ea-4f6e-91c5-585224770887/O%CC%88zlem+Demirtug%CC%86og%CC%86lu+-+Silent+Burden.jpeg?format=2500w', title: 'Silent Burden', year: '2025', medium: 'Mixed media: Gibson, oil paint, golden leaves on canvas', size: '27 × 35 in (70 × 90 cm)', price: '$1,400', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/40fa186f-00bb-4bac-bb32-488a4cfc7f4f/O%CC%88zlem+Demirtug%CC%86og%CC%86lu+-+K%C4%B1r%C4%B1lan+O%CC%88z.jpeg?format=2500w', title: 'Broken Self', year: '2025', medium: 'Mixed media: Gibson, rock salt, oil paint, baking soda, golden leaves on canvas', size: '27 × 35 in (70 × 90 cm)', price: '$1,600', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Ernest Langston',
+    about: `In the Surface Exhibition at Nxera Art Gallery, Seattle-based artist and writer Ernest Langston presents a body of work that transforms the canvas into a profound exercise in empathy. For Langston, the "surface" is not merely a visual plane but a heartfelt testimonial—a site where he weaves together emotional discoveries and the persistent enigmas of life. His practice is defined by a resolute rejection of judgment, utilizing a "raw and real" visual language to navigate the complexities of existence and offer a guiding light to those on their own internal journeys.
+
+Langston’s contribution to Surface Exhibition bridges the gap between observation and deep comprehension. By treating his creative endeavors as a means to decode the world around him, he creates evocative pieces that function as both personal reflections and universal anchors. His work invites the viewer to look beneath the immediate layer, discovering a poetic depth where "form and feeling" coalesce into a quiet, enduring echo. In the context of Nxera’s mission, Langston serves as a vital voice, reminding us that the surface is the first step toward a much more profound, delicate, and deeply human dialogue.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/a321af01-ce4f-4c44-a81a-76a25e81c746/Ernest+Langston+-Medicine.jpg?format=2500w', title: 'Medicine', year: '2025', medium: 'Acrylic on paper', size: '10 × 7 in (25 × 18 cm)', price: '$500', frame: 'white' },
+    ],
+  },
+  {
+    name: 'Ahmet Rüştü Doğan',
+    about: `NxEra Art Gallery is honored to introduce Ahmet Rüştü Doğan, a master of atmospheric resonance based in the coastal light of Izmir. A dedicated educator and prolific artist with a global exhibition history, Doğan brings a seasoned, rhythmic vitality to the Surface Exhibition.
+
+In Doğan’s practice, the "surface" is a playground for the fundamental elements of existence: color and light. Rather than seeking complex narratives, he turns his gaze toward life itself. His paintings serve as a vibrant bridge between the tangible world and the ephemeral energy that illuminates it. Each brushstroke is a deliberate act of translation, capturing the fleeting brilliance of a moment and anchoring it within the depth of the canvas.
+
+For the Red & White spotlight, Doğan presents works that explore the "texture of the everyday." His compositions are not merely scenes, but sensory encounters, where the warmth of the Turkish sun and the cool shadows of memory converge. We invite you to experience the life-affirming clarity of an artist who has spent a lifetime mastering the subtle dialogue between the eye, the light, and the painted surface.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/e3609ccc-85df-4740-acf9-27b75867d0cb/Ahmet+Ru%CC%88s%CC%A7tu%CC%88+Dog%CC%86an+-+Gypsy+girl+playing+the+accordion.jpg?format=2500w', title: 'The girl playing the accordion at the marketplace', year: '2025', medium: 'Oil on canvas', size: '35 × 40 in (90 × 110 cm)', price: '$600', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Catherine Laverty',
+    about: `Nxera Art Gallery is proud to present the evocative work of Catherine Laverty in our premier exhibition, Surface.
+
+For Laverty, the canvas is not merely a visual plane. It is a vital sanctuary for navigating both the external world and the internal mind. Living with schizoaffective disorder, she utilizes painting as a profound therapeutic tool. Each deliberate brushstroke serves to process complex emotions, explore deep thoughts, and ground herself amid chaos.
+
+Laverty’s artistry begins where language ends. Her textured surfaces transform intangible mental struggles into tangible, meaningful beauty. Through this powerful creative practice, she gives a resonant voice to experiences that often defy verbal description.
+
+The Surface exhibition explores what lies beneath our external facades. Laverty’s contribution offers a raw, honest window into the intersection of creativity and mental health. Her deeply personal perspective invites viewers to look beyond the aesthetic layer. She challenges audiences to connect with the emotional reality of her journey.
+
+Nxera Art Gallery invites you to experience Laverty's captivating collection. Discover how she masterfully turns vulnerability into strength, and personal struggle into profound visual harmony.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/bbcfba4c-4db8-4cd7-8e51-bd9de8a38341/Catherine+Laverty-+Masking-1.png?format=2500w', title: 'Masking', year: '', medium: 'Acrylic on canvas', size: '', price: '', frame: 'wood', hang: 0.9 },
+    ],
+  },
+  {
+    name: 'Esma Kudar',
+    about: `NxEra Art Gallery is honored to introduce Esma Kudar, a visionary polymath whose work acts as a living bridge between ancient heritage and contemporary expression. A graduate of Dokuz Eylül University, Kudar has spent over two decades researching "Symbol Culture," transforming her findings into a sophisticated visual language that blends mythology, numerology, and history.
+
+For the Surface Exhibition, Kudar presents a profound exploration of the canvas as a sacred space. Her practice is an interdisciplinary alchemy; she weaves her background as an award-winning poet and art therapist into textures that transcend mere paint. Each work is a deliberate orchestration of symbols that challenge the viewer to look beneath the immediate surface to find the universal codes of human culture.
+
+Kudar’s influence extends far beyond the studio. As a curator, international coordinator, and recipient of the Grand Gold Award from the International Dede Korkut National Foundation, she has dedicated her career to the preservation of cultural heritage. Having showcased her work across Italy, France, and Monaco, she now brings her "Symbol Culture Series" to Manhattan.
+
+In Kudar’s world, the surface is a manuscript—a place where the rhythmic precision of mathematics and the soul of ancient myth converge to create a timeless dialogue.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/8ef4eda2-3724-4837-a5cc-3c6c5731d1d1/Esma+Kudar+-+Mavi+Toz+%3AMika.jpg?format=2500w', title: 'Blue Dust “Mika” “+0”', year: '2018', medium: 'Oil on canvas', size: '46 × 47 in (118 × 120 cm)', price: '$5,000', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Nathalie Lefevre',
+    about: `In the Surface Exhibition at Nxera Art Gallery, French artist Nathalie Lefevre, known as TALY, presents a sensory exploration of the natural world and the historical lineage of painting. Based in the rugged beauty of the Haut-Languedoc Regional Natural Park, TALY treats the "surface" as a versatile field of discovery—utilizing wooden frames, cotton, and linen to host her evocative compositions. Her practice is a masterful blend of media, where acrylics and oils meet the raw textures of charcoal, oil pastels, and walnut stain, echoing the earthy, layered environment of the South of France.
+
+TALY’s artistic journey is one of profound observation and academic reverence. Having honed her craft through the meticulous study and "copying" of masters like Picasso, Magritte, and Van Gogh, she has developed a sophisticated visual language that bridges classical tradition with contemporary feeling. Her contribution to Surface invites viewers into a dialogue between the "real and the imagined," where the physical grain of her materials meets the poetic depth of her inspirations. Each piece stands as an immersive "study" of the world, capturing the quiet transformation of nature and the enduring spirit of artistic education.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/1f77d0c5-0117-4617-bab6-1db0b470270c/Stretched+Time.jpg?format=2500w', title: 'Stretched Time', year: '2026', medium: 'Acrylic, gel, walnut husk', size: '45 × 35 in (115 × 89 cm)', price: '$3,800', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Jacqueline Bislimi',
+    about: `In the Surface Exhibition at Nxera Art Gallery, French contemporary painter Jacqueline Bislimi presents a visual language that transcends the mere physical plane. Based in Switzerland, Bislimi’s practice is a masterful exploration of the "surface" as a site of profound emotional dialogue. Her work fluidly navigates the spaces between abstract and figurative expression, utilizing rich textures and carefully crafted details to guide viewers into dreamlike atmospheres of memory and quiet transformation.
+
+With an international presence that includes exhibitions in Italy, France, and Kosovo, Bislimi’s art stands out for its emotional sincerity and poetic depth. Each composition is an immersive journey beyond the visible, inviting a connection with something delicate and deeply human. Her contribution to Surface serves as a "quiet echo"—a lingering impression that challenges perception and redefines the relationship between the viewer and the painted space.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/25eb5619-1098-44af-a237-43173d35ca41/Jacqueline+Bislimi-+The+Knight.jpeg?format=2500w', title: 'Apoloniartjack The Knight', year: '2025', medium: 'Recycled denim, acrylic on canvas', size: '35 × 55 in (90 × 140 cm)', price: '$9,000', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/e70c60c7-e9bd-4176-86ed-88cdab687d84/Jacqueline+Bislimi-+Thewaterfallfish.jpeg?format=2500w', title: 'The Waterfall Fish', year: '2025', medium: 'Entirely recycled denim on canvas', size: '31 × 39 in (80 × 100 cm)', price: '$8,000', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Kulvinder Goodman',
+    about: `In the Surface Exhibition at Nxera Art Gallery, London-based artist Kulvinder Goodman presents an evocative exploration of the canvas as a site of emotional and scientific discovery. Drawing on a distinguished career in the TV and film industry—directing and producing documentaries—Goodman translates her storytelling lens into a vibrant, abstract visual language. Her practice is a masterful experiment in chemistry and color, utilizing both oil and acrylic to "invent" new hues that challenge the viewer’s perception and evoke a profound sense of wonder.
+
+Goodman’s work is deeply informed by her global perspective, rooted in her North England origins and enriched by a life of international travel. By weaving themes of nature and science into her layered compositions, she treats the "surface" as an evolving landscape where different cultures and disciplines converge. Her contribution to Surface stands as a testament to the "raw and the real," offering an immersive journey where the precision of a documentarian meets the fluid, transformative power of abstract expression.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/66c79a85-7ca3-4b15-afe0-65c13363d689/Whales%252Bin%252Bthe%252BDeep%252BAcrylic%252Bpainting%252B2025%252B30x40.jpg?format=2500w', title: 'Whales in the Deep', year: '2025', medium: 'Acrylic on canvas', size: '30 × 40 in', price: '$1,400', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Giulia Sarti',
+    about: `Nxera Art Gallery is proud to present the work of Giulia Sarti, an Italian-Swiss artist whose practice serves as a compelling dialogue between structured logic and intuitive liberation. Originally from Florence and currently based in Milan, Sarti’s background as an antitrust lawyer provides a unique intellectual backdrop to her creative evolution.
+
+Her transition from the precision of drawing to the expansive world of abstract painting marks a profound shift toward total freedom of expression. Working primarily on canvas, Sarti rejects predefined compositions in favor of spontaneous gesture and material experimentation. Her process is a visceral exploration of color and rhythm, where balance is not planned but discovered through the organic interplay of mixed media.
+
+In this exhibition, Sarti invites viewers into a space where control and chance coexist. Each piece is a testament to her experimental approach, with pigments layered and manipulated directly on the surface to evoke a sense of living texture. For Sarti, art-making is an ongoing act of visual discovery—a search for harmony within the unpredictable. We invite you to experience the vibrant, intuitive energy of an artist who finds her truest voice in the unspoken language of abstraction.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/a5f0ffb7-debe-499e-9cde-cc34cc18f179/Giulia+SARTI+-+lunar+Eclipse.jpeg?format=2500w', title: 'Lunar Eclipse', year: '2026', medium: 'Acrylic on canvas', size: '', price: '', frame: 'none', hang: 0.9 },
+    ],
+  },
+  {
+    name: 'Melike Uçku',
+    about: `Nxera Art Gallery is proud to present the evocative work of Melike Uçku as part of our Surface Exhibition.
+
+An acclaimed figure in the Istanbul art scene, Uçku’s practice is a profound investigation into the enigma of existence and the vast complexities of the universe. Her work serves as a bridge between rigorous academic inquiry and raw, abstract expression. After transitioning from business administration to the plastic arts, Uçku refined her vision under the mentorship of Turkish avant-garde masters, including Prof. Özdemir Altan and Prof. Ergin İnan.
+
+Uçku’s technical mastery is deeply informed by her scholarly background. Holding a Doctorate in Art, her expertise is anchored in the legacy of Abstract Expressionism, specifically the layered, transformative techniques of Gerhard Richter; a subject on which she published a definitive book in 2022.
+
+In this exhibition, Uçku’s canvases act as psychological landscapes. Her use of form and texture explores the "surface" not merely as a physical boundary, but as a site of philosophical discovery. Her work has been showcased in premier international symposiums and resides in prestigious collections, including the Ritz Carlton.
+
+We invite you to experience Uçku’s captivating exploration of the unknown, where every brushstroke seeks to decode the silent language of the cosmos.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/68580427-ad3d-4fb7-b879-b7e2972c03ad/Blue+Rose.png?format=2500w', title: 'Blue Rose', year: '', medium: '', size: '38.5 × 38.5 in', price: '$3,400', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Natalie Vorontsoff',
+    about: `Nxera Art is proud to present the evocative work of Natalie Vorontsoff as part of our Surface exhibition.
+
+Natalie brings a meticulous eye for form and texture to her conceptual portraiture. For her, the lens is a tool for translation, converting the complexities of identity and inner emotion into a tangible visual language.
+
+In her featured series, OBSCURA, Vorontsoff masterfully manipulates the physical plane to challenge the viewer’s perception. By layering glass, paint, and textured surfaces, she creates a deliberate tension between visibility and absence. The subjects are not merely photographed; they are filtered through abstraction and fragmentation, appearing as shifting states of presence rather than fixed figures.
+
+Vorontsoff’s work suggests that the deepest emotional weight resides in what is concealed. Through distortion and gestural markings, she invites us to look beyond the literal facade and engage with the "emotional trace" left behind. Her pieces serve as a poignant exploration of the space between the seen and the felt, perfectly embodying the spirit of Surface.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/d6048b29-ac71-4f1c-b0a6-bed6d315924a/Nat%2BRed%2B1%2B%285000x6125%29.jpg?format=2500w', title: 'Obscure – Rupture', year: '', medium: 'Fine art photograph, photographed through glass with paint and water on the surface to create distortion and texture', size: '24 × 30 in (also 16 × 20 and 8 × 10 in)', price: '$750 · 16 × 20 in $450 · 8 × 10 in $200', frame: 'black' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/6addd375-7c70-448f-bad8-3c537b44e8e7/Nat%2BGreen%2B1%2B%285000x5125%29.jpg?format=2500w', title: 'Obscure / Vestige', year: '', medium: 'Fine art photograph, photographed through glass with paint and water on the surface to create distortion and texture', size: '24 × 30 in (also 16 × 20 and 8 × 10 in)', price: '$750 · 16 × 20 in $450 · 8 × 10 in $200', frame: 'black' },
+    ],
+  },
+  {
+    name: 'Mark Sajatovich',
+    about: `In the Surface Exhibition at Nxera Art Gallery, Canadian artist Mark Sajatovich presents a compelling dialogue between structured thought and the visceral act of creation. With a diverse academic background spanning education, the humanities, and executive governance, Sajatovich brings a unique, analytical depth to his practice. Having dedicated the last quarter-century to his evolution as a self-taught artist, his work explores the "surface" as a record of continuous learning and the peeling back of formal layers to reveal a more raw, essential truth.
+
+Sajatovich’s contribution to Surface reflects a mastery of self-guided exploration, where the canvas becomes a landscape for synthesizing decades of intellectual inquiry with intuitive form. His practice navigates the "space between" the rigid structures of his professional life and the fluid freedom of the paintbrush. By treating the surface as a site of perpetual transformation, Sajatovich invites the viewer to witness the "real and the layered" evolution of an artist who bridges the gap between the academic mind and the expressive spirit.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/179d703d-122b-45e5-be4f-0e93c80e5138/Mark%2BSajatovich_Toward%2Bthe%2BSun.jpg?format=2500w', title: 'Toward the Sun', year: '2024', medium: 'Acrylic on canvas', size: '24 × 30 in (61 × 76 cm)', price: '$7,500', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Görkem Can',
+    about: `NxEra Art Gallery is proud to introduce Görkem Can, a Los Angeles based abstract artist whose practice navigates the invisible architecture of the human experience. Born in Turkey and refined by the cinematic energy of California, Can’s work serves as a bridge between quiet rhythms and the layered perceptions of our shared reality.
+
+For the Surface Exhibition, Can explores the canvas as a site of sensory translation. Moving beyond traditional abstraction, their recent body of work; inspired by the concept of the Scent Mentor, seeks to visualize the ephemeral. Here, the "surface" becomes a medium through which aroma and memory are rendered into a fluid, visual language. Can’t work suggests that time is nonlinear; his paintings are not static images but captured moments of transformation and presence.
+
+With a background in Media and Communication and studies at UCLA, Can brings a sophisticated understanding of how energy moves through a space. His intuitive practice is rooted in a lifelong sensitivity to stillness, not as a lack of sound, but as a heightened state of perception. We are thrilled to feature his unique, multi-sensory perspective as part of our curated international selection in Manhattan.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/30242382-15fc-41d3-b6c5-9fc9a043b2e5/Go%CC%88rkem+Can+-+The+Period%3A+May+1919+30x40.jpg?format=2500w', title: 'The Period / May 1919', year: '2025', medium: 'Acrylic, modeling paste on canvas', size: '30 × 40 in', price: '$1,800', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Debbie Occomore',
+    about: `Nxera Art Gallery is proud to introduce Debbie Occomore for our exclusive Surface Exhibition.
+
+Occomore’s work explores the vital interplay between artistic creativity and mental wellness. Driven by a personal journey of self-discovery, she utilizes bold colors and rich textures to express the intricate complexities of neurodiverse minds. For Occomore, abstract forms are a powerful medium to capture the raw energy and resilience forged by navigating life with anxiety and ADHD.
+
+Her art serves as a therapeutic voice and a lifeline. Rejecting conventional limitations, Occomore celebrates the unique beauty of a differently-wired brain. Each canvas becomes a profound space where mental health is openly examined, processed, and ultimately honored. Beyond her personal practice, she continuously researches varied artistic styles that support mental well-being, infusing her findings back into her creative output.
+
+Through her vibrant textures, Occomore actively sparks vital understanding and deep emotional connection. Her pieces stand as a powerful reminder of shared human struggles and triumphs, urging viewers to embrace neurodiversity. We invite you to experience Occomore's deeply moving and visually striking exploration of the human mind at the Surface Exhibition.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/5a7c21e3-3efd-420a-a670-3139b494bc94/Debbie+Occomore+-+Blue+Won.jpeg?format=2500w', title: 'Blue Won', year: '2026', medium: 'Acrylic paints, artist tape, artist scraper, palette knife', size: '20 × 16 in (50 × 40 cm)', price: '$425', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Erdal Bölükbaşı',
+    about: `NxEra Art Gallery is proud to introduce Erdal Bölükbaşı, a seasoned voice in Turkish contemporary painting whose work explores the evocative depth of the seascape and landscape. With a prolific career spanning over two decades and hundreds of exhibitions, Bölükbaşı brings a disciplined yet deeply emotional presence to the Surface Exhibition.
+
+Bölükbaşı’s visual language is grounded in the tradition of oil and acrylic, yet it transcends mere representation. His practice is a study of stillness and duration—where the surface of the canvas becomes a quiet vessel for memory. Whether depicting the rhythmic "dance of waves" or the vast, silent expanses of the cosmos, his work resists the spectacle of the immediate, instead cultivating a sense of pause and atmospheric balance.
+
+In this selection, Bölükbaşı invites the viewer into a slow, contemplative encounter with space and light. His measured color transitions and restrained gestures suggest that what we see on the surface is only the beginning of a much deeper, lived experience. We are honored to feature his work as part of our curated international spotlight in Manhattan.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/f90fe645-18f8-4d6c-be3f-3438337e5820/Red+%26+White+Boat.jpg?format=2500w', title: 'Red & White Boat', year: '2025', medium: 'Oil on canvas', size: '20 × 16 in (50 × 40 cm)', price: '$1,500', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Antonio Domingos',
+    about: `Nxera Art is proud to present the evocative work of Portuguese artist Antonio Domingos as a cornerstone of our Surface Exhibition. Domingos brings a painter’s soul to the precision of contemporary photography, transforming the lens into a tool for deep structural inquiry.
+
+Rooted in a minimalist philosophy, Domingos’ practice is governed by the timeless principles of geometry and the Golden Ratio. He invites viewers to look closer at the often overlooked architecture of our daily lives, walls, doors, and windows finding a profound, quiet order within their boundaries.
+
+His work acts as a visual dialogue between human presence and the passage of time. By capturing surfaces weathered by the elements and history, Domingos reveals the hidden beauty in imperfection and decay. For the Surface exhibition, his pieces challenge us to see the world not just as a series of objects, but as a collection of harmonious textures and stories told through material transformation.
+
+We invite you to experience this masterclass in visual harmony, where the simplicity of a line and the texture of a weathered facade converge to create a powerful, meditative experience.`,
+    works: [
+      { src: ASSETS.domingos_red_rust, title: 'Red Rust with Dots', year: '2026', medium: 'Photography with digital intervention', size: '20 × 28 in (50 × 70 cm)', price: '$1,200', frame: 'black' },
+    ],
+  },
+  {
+    name: 'Ero',
+    about: `Nxera Art Gallery is proud to introduce our visionary founder, Ero Aydogan (a.k.a. ERO), as a featured artist in our upcoming curated group exhibition, Surface.
+
+As a dynamic visual artist, Aydogan seamlessly integrates video and digital media to explore the layers of modern identity. His featured digital masterpiece, I am U, perfectly embodies the spirit of the Surface exhibition, which celebrates creators who dare to reveal the raw, the real, and the layered.
+
+Moving beyond static forms, I am U utilizes motion and light to delve into the complexities of transformation. The piece establishes a persistent tension between precise control and digital spontaneity.
+
+As part of our commitment to amplifying diverse global voices, Aydogan’s immersive video pieces will be showcased at our physical Manhattan gallery in the East Village and across our global digital platforms. His ability to navigate cultural symbolism through contemporary media aligns perfectly with our mission to bridge the gap between the creator and the viewer.
+
+We invite you to experience I am U—an evocative exploration of depth that does not merely sit on a wall, but pulses with a bold, honest resonance.`,
+    works: [
+      { src: ASSETS.ero_iamu, title: 'IamU', year: '', medium: 'Mixed media with embedded video', size: '', price: '$1,770', frame: 'none', hang: 1.1, video: 'ero-iamu.mp4', videoInset: [0.255, 0.428, 0.665, 0.6] },
+    ],
+  },
+  {
+    name: 'Muhammad Jamil',
+    about: `For the Nxera Art Gallery exhibition, "Surface," Muhammad Jamil presents a profound exploration of the unseen forces that define our existence. A New York–based, self-taught contemporary artist with over thirteen years of practice, Jamil bridges the gap between raw emotion and formal abstraction through his mastery of oil painting.
+
+In his featured series, Gravity of Lines, Jamil evolves the traditions of classical calligraphy into a universal visual language. While his work mirrors the rhythmic elegance of script, it eschews specific alphabets in favor of a "written energy" that transcends culture. Through thousands of meticulous, intertwined strokes, he creates dense compositions reminiscent of neural networks, root systems, and cosmic formations.
+
+These works capture a delicate tension between chaos and order. Each cluster of lines appears to move under an invisible gravitational pull—colliding, accumulating, and dissolving across the canvas. Rather than dictating a fixed narrative, Jamil invites viewers to treat the act of looking as an act of reading. In this space, meaning is not imposed by the artist but discovered by the observer, allowing the surface to become a mirror for personal reflection, memory, and emotion.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/8a0c53c6-cfa2-41e7-836b-f96ffc2a13ec/presence+of+absence.jpg?format=2500w', title: 'The Gravity of Lines – Presence of Absence', year: '2018', medium: 'Oil on canvas', size: '36 × 36 in', price: '$5,000', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Navida Bhatnagar',
+    about: `In the Surface Exhibition at Nxera Art Gallery, Canadian artist Navida Bhatnagar presents a body of work where the canvas becomes a site of "wholeness" and meditative landing. With a background that spans nearly two decades in the dental sciences and a deep dedication to Yoga and Meditation, Navida brings a unique, disciplined precision to her expressive abstract approach. Her paintings are defined by layered color palettes and organic forms that mirror the fluid, often unpredictable nature of life itself.
+
+For Navida, the "surface" is not a static plane but a recording of a state of flow. Drawing inspiration from the abundant nature of British Columbia, motherhood and her personal travels, she treats each stroke as a decision informed by the one before—an artistic philosophy that parallels the way we paint our own life stories. Her contribution to Surface is an invitation to connect with the profound beauty of human experience through a lens of wonder and creative evolution.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/c8711eb7-da0d-4c8f-9536-e2e683b66631/NavidaBhatnagar__A.change.in.direction_.jpg?format=2500w', title: 'A Change in Direction', year: '2025', medium: 'Acrylic on canvas', size: '40 × 30 in', price: '$6,000', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/9cbdce0f-d08e-46cd-9484-02dd8d791b95/+Navida+Bhatnagar+%2522Beach+Combing%2522+2026_+Acrylic+on+Canvas_+36%2522x48%2522_+%248640.jpg?format=2500w', title: 'Beach Combing', year: '2026', medium: 'Acrylic on canvas', size: '36 × 48 in', price: '$8,640', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/4b548eee-b482-4113-958c-d10ca5efef01/NavidaBhatnagar__Bellagio_.png?format=2500w', title: 'Bellagio', year: '2026', medium: 'Acrylic on canvas', size: '24 × 18 in', price: '$2,200', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/0a514aed-7c6d-4f7b-b6bd-62b866a0a65b/NavidaBhatnagar__Wild.Pacific_.jpg?format=2500w', title: 'Wild Pacific', year: '2026', medium: 'Acrylic on canvas', size: '', price: '$3,600', frame: 'none', hang: 0.9 },
+    ],
+  },
+  {
+    name: 'Aylin Eskinazi',
+    about: `NxEra Art Gallery is delighted to introduce Aylin Eskinazi, an artist whose practice is defined by a sophisticated architectural sensibility and a deep understanding of material rhythm. Born in Izmir, Eskinazi’s journey through Economics at Bosphorus University and a distinguished career in the textile sector has gifted her a unique perspective on structure, pattern, and the tactile nature of the "surface."
+
+Refining her vision under the mentorship of Yusuf Taktak at the Triangle Painting Atelier and exploring form through jewelry design with Mehmet Kabaş, Eskinazi occupies a space where logic meets lyricism. For the Surface Exhibition, her work explores the canvas as a woven narrative. Drawing from her extensive background in fashion and design management, she approaches the surface not as a flat plane, but as a construction of layers, tensions, and rhythmic repetitions.
+
+Eskinazi’s compositions reflect a "design culture" that balances the precision of her academic roots with the fluid intuition of contemporary painting. Her transition from the structural world of textiles to the expressive freedom of the atelier allows her to navigate the Red & White spotlight with a voice that is both disciplined and profoundly tactile. We are honored to present her exploration of the physical and metaphorical surfaces of our modern world.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/5174641b-c186-4759-bc4a-353d91103e44/Aylin+Eskinazi+-+The+Decent+Turtles.png?format=2500w', title: 'The Decent Turtles', year: '2023', medium: 'Acrylic on canvas', size: '67 × 55 in (170 × 140 cm)', price: '$8,000', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/3876b20e-5500-401a-9077-b0f295d38db4/Aylin+Eskinazi+-+The+First+Berakfast.png?format=2500w', title: 'The First Breakfast', year: '2023', medium: 'Acrylic on canvas', size: '40 × 62 in (100 × 160 cm)', price: '$3,500', frame: 'none' },
+    ],
+  },
+  {
+    name: 'Lili Shen',
+    about: `NxEra Art Gallery is proud to present Lili Shen within our upcoming exhibition, Surface. A London-based artist and researcher at the forefront of interaction design, Shen transforms physiological and semantic signals, heartbeats, skin conductivity, and dreams, into immersive sensory environments. Her practice challenges the boundary between the biological and the digital, treating data not as a cold metric, but as a raw, emotional language capable of revealing our deepest "inner landscapes."
+
+A centerpiece of this exhibition is Noosphere II, a key work that explores the concept of a shared cognitive field. Here, Shen constructs a responsive, data-driven environment where human signals are translated into a "soft digital architecture." By weaving together AI, data visualization, and storytelling, she envisions the collective subconscious as a fragile, networked sanctuary where memory becomes spatial and intimacy survives within technological systems.
+
+With a portfolio spanning international showcases in Milan, Seoul, and London, and accolades including the Silver Prize at the London Contemporary Art Review, Shen brings profound depth to our exploration of materiality. Her work invites the public to look beneath the digital "skin" of our existence to find the vulnerability and collective consciousness pulsing underneath.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/89a1ca65-231b-4ca3-9b9c-3f6ae1100f14/Noosphere+II+Collective+Veil_2025.jpg?format=2500w', title: 'Noosphere II – Collective Veil', year: '2026', medium: 'Real-time interactive installation', size: '1920 × 1080 px', price: '$1,000', frame: 'black', hang: 1.6, description: 'GSR & ECG biosensors, Arduino, Max/MSP, TouchDesigner, Stream Diffusion. Participants’ physiological signals (heartbeat, skin conductance) are translated into live audiovisual output.' },
+    ],
+  },
+  {
+    name: 'Cahide Bora',
+    about: `NxEra Art Gallery is pleased to present Cahide Bora, an artist who navigates the delicate boundary between fluid chance and scientific rigor. In her practice, the surface is not a static boundary, but a living dialogue between the ancient tradition of Ebru (marbling) and the precise observation of botanical illustration.
+
+In Bora’s work, nothing is truly fixed. Her marbling captures the "nomadic spirit" of water, where pigments shift and dissolve into organic cells that feel simultaneously microscopic and vast. This liquid foundation is then anchored by her botanical studies—five years of disciplined focus that brings a quiet tension to the canvas. Here, the rhythm slows; line becomes structure, and the "raw, layered" reality of nature is revealed with surgical clarity.
+
+Rather than placing tradition and contemporary science in opposition, Bora allows them to coexist. You do not just look at her work; you enter a space where memory, biology, and the transformative power of water begin to blur. NxEra is proud to include her unique voice in our curated international selection for the Surface Exhibition.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/22c9045b-be56-4d1d-860f-2809252651ec/RESIM+koyu-0001.jpg?format=2500w', title: 'Magnolia', year: '2020', medium: 'Watercolor on paper', size: '8 × 12 in (20 × 29 cm)', price: '$950', frame: 'white' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/73b28fa2-0f0a-462b-8098-4aae3169bd4d/Cahide+Bora+-+Kelebek.jpeg?format=2500w', title: 'Painted Lady', year: '2024', medium: 'Watercolor on paper', size: '5 × 6 in (12 × 15 cm)', price: '$450', frame: 'white' },
+    ],
+  },
+  {
+    name: 'Keeseok Kim',
+    about: `In the Surface Exhibition at Nxera Art Gallery, South Korean artist Keeseok Kim presents a compelling interrogation of the boundary between the mechanical and the visceral. Coming from a background in engineering, Kim redirected his technical precision toward an exploration of the essential human character. His practice deliberately rejects polished aesthetics in favor of a rough, abstract visual language, utilizing the "surface" of the canvas to expose the raw insights that define our shared world.
+
+Kim’s work is a search for the intrinsic; stripping away the external to reveal the foundational structures of "form and feeling." By embracing an expressive, textured approach, he transforms the canvas into a site of philosophical inquiry, inviting viewers to move beyond the visible and engage with the fundamental truths of existence. His contribution to Surface stands as a bold testament to the power of artistic insight to bridge the gap between technical understanding and the "raw and the real" human spirit.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/5267068c-f48e-4d50-bf5a-ea5b07b3e69b/Keeseok+Kim+-+Open+Case.jpg?format=2500w', title: 'Open Case', year: '2026', medium: 'Acrylic on canvas', size: '9 × 11 in (22 × 27 cm)', price: '$475', frame: 'none', description: 'We sometimes prejudge other people with jobs, income, university, and appearance. But, if we open our aspects, and brain, we can see the people’s essential characteristics and become closer.' },
+    ],
+  },
+  {
+    name: 'Sema Şahin',
+    about: `NxEra Art Gallery is pleased to introduce Sema Şahin, an artist whose practice is defined by an intimate, rhythmic dialogue with the canvas. Navigating the intersection of color and emotion, Şahin’s work brings a fresh, contemporary energy to the Surface Exhibition.
+
+In her studio practice, the surface is treated as a dynamic threshold—a place where internal landscapes find their physical form. Her work often explores the "vibration of color" and the delicate balance between spontaneity and structure. Whether through expansive abstractions or focused tonal studies, Şahin invites the viewer into a space where movement is captured in its most honest state.
+
+For the Red & White spotlight, Şahin presents a body of work that reflects the resilience and vibrancy of her heritage, and we are thrilled to bring that digital pulse into our physical space in Manhattan. At NxEra, we celebrate her commitment to the raw and the real, where every brushstroke is a bold declaration of artistic identity.`,
+    works: [
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/6c352272-e30b-4e8a-ab3e-ccedd97cd76a/Sema+S%CC%A7ahin+-+Riviera.jpg?format=2500w', title: 'Riviera', year: '2026', medium: 'Watercolor & acrylic on canvas', size: '16 × 20 in (40 × 50 cm)', price: '$2,500', frame: 'none' },
+    ],
+  },
+];
+/* ===================================================================== */
+
+startGallery({ GALLERY, STATEMENT, ARTISTS });
+</script>
+</body>
+</html>
