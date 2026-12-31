@@ -312,13 +312,36 @@ function buildWindowWall() {
   glass.position.set(RX + 0.02, (SILL + HEAD) / 2, 0); glass.rotation.y = -Math.PI / 2; scene.add(glass);
   // outside: street, sky and the city
   const out = (w, h, x, y, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, 0); m.rotation.y = -Math.PI / 2; scene.add(m); return m; };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 340), new THREE.MeshBasicMaterial({ color: 0x1c1d22 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(RX + 45, -0.02, 0); scene.add(ground);
-  out(360, 260, RX + 85, 130, new THREE.MeshBasicMaterial({ map: skyTexture() }));
-  if (GALLERY.windowView) {                                                             // your own photo of the view
+  const filmView = /\.(mp4|webm)$/i.test(GALLERY.windowView || '');
+  out(360, 260, RX + 85, 130, filmView ? new THREE.MeshBasicMaterial({ color: 0xdfe6ee }) : new THREE.MeshBasicMaterial({ map: skyTexture() }));
+  if (filmView) {
+    // a street-level film of the city, looping silently outside the window. The picture's
+    // horizon sits at eye height so it reads as the street right outside.
+    const v = document.createElement('video');
+    v.muted = true; v.loop = true; v.playsInline = true; v.autoplay = true;
+    v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    v.src = GALLERY.windowView;
+    const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
+    // The film wraps round a half-cylinder outside, so it still fills the view when looking out at an
+    // angle; the film sits in the middle and mirrors outwards on both sides.
+    const R = 18, REP = 1.5, arc = Math.PI * R / REP, VH = arc * 9 / 16, horizon = GALLERY.windowHorizon ?? 0.5;   // 0 = top of the film, 1 = bottom
+    tex.wrapS = THREE.MirroredRepeatWrapping; tex.repeat.x = -REP; tex.offset.x = 0.5 + REP / 2;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, VH, 96, 1, true, 0, Math.PI), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
+    cyl.position.set(RX, EYE + (horizon - 0.5) * VH, 0);
+    scene.add(cyl);
+    const road = new THREE.Mesh(new THREE.CircleGeometry(R + 2, 48, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x55575c }));
+    road.rotation.x = -Math.PI / 2; road.rotation.z = -Math.PI / 2; road.position.set(RX, cyl.position.y - VH / 2 - 0.05, 0); scene.add(road);
+    const start = () => v.play().catch(() => {});
+    start();
+    addEventListener('pointerdown', start, { once: true });   // browsers that wait for a first tap
+  } else if (GALLERY.windowView) {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 340), new THREE.MeshBasicMaterial({ color: 0x1c1d22 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(RX + 45, -0.02, 0); scene.add(ground);                                                             // your own photo of the view
     const m = out(200, 75, RX + 70, 37.5, new THREE.MeshBasicMaterial({ color: 0x333333 }));
     new THREE.TextureLoader().setCrossOrigin("anonymous").load(GALLERY.windowView, t => { t.colorSpace = THREE.SRGBColorSpace; m.material.map = t; m.material.color.set(0xffffff); m.material.needsUpdate = true; });
   } else {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 340), new THREE.MeshBasicMaterial({ color: 0x1c1d22 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.set(RX + 45, -0.02, 0); scene.add(ground);
     out(300, 90, RX + 70, 45, new THREE.MeshBasicMaterial({ map: skylineTexture(false), transparent: true, alphaTest: 0.5 }));
     out(130, 15.2, RX + 24, 7.6 - 1.5, new THREE.MeshBasicMaterial({ map: skylineTexture(true), transparent: true, alphaTest: 0.5 }));
   }
