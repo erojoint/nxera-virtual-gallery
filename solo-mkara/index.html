@@ -1,0 +1,66 @@
+<!-- solo-mkara/index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Divided Presence · M. Kara · Nxera Art Gallery</title>
+<link rel="stylesheet" href="../engine/gallery.css?v=6">
+</head>
+<body>
+<script type="module">
+import { startGallery } from '../engine/gallery.js?v=6';
+
+/* =====================================================================
+   Solo exhibition: Divided Presence by M. Kara.
+   The hall is ready; the works are added to ARTISTS when the
+   virtual exhibition is made. See surface/index.html for how works
+   are written.
+   ===================================================================== */
+const GALLERY = {
+  gallery: 'Nxera Art Gallery',
+  logo: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/92ec8965-4e69-4653-b858-ab9022658d84/Logo+-+Black.jpg?format=500w',
+  exhibition: 'Divided Presence',
+  subtitle: 'Solo Exhibition · M. Kara',
+  dates: 'Dates to be announced',
+  reception: 'Opening reception · date to be announced',
+  venue: 'Manhattan, New York',
+  curator: '',
+  inquireEmail: 'info@nxeraartgallery.com',
+  inquirePage: 'https://nxeraartgallery.com/contact',
+  wallColor: 0xf1eee9,        // white gallery walls
+  entranceColor: 0x1d1d1f,    // charcoal entrance wall
+  skirtColor: 0x2c2c2e,
+  dadoHeight: 0,
+  dadoColor: 0xa9ada6,
+  trimColor: 0x9b9f98,
+  lettering: '#1d1d1f',
+  floor: 'concrete',
+  floorColor: '#8d8c88',      // mid-grey polished concrete
+  roomScale: 0.65,            // a solo show of up to 20 works
+  artScale: 1.6,
+  minSize: 1.1,
+  fillWalls: true,
+  windows: ['east'],
+  windowView: '../surface/window-street.mp4',
+  windowHorizon: 0.55,
+};
+
+const STATEMENT = {
+  title: 'About the exhibition',
+  signature: 'M. Kara',
+  text: `Divided Presence explores the tension of a body in pieces. The figure is cut, disrupted, and half-erased by layers of material. Instead of a single, clear image, it lives in the gaps, caught right between being there and fading away.
+
+In these works M. Kara moves between painting and textile. Burlap, thread, rope and fabric are not decorative elements but materials that push against the image: they cover, cut and reshape what we see, creating a tension between what is visible and what is withheld.
+
+The faces are never fully resolved. They exist between visibility and concealment, formation and fragmentation, a condition in which identity cannot be fully stabilised or contained within a single image.`,
+  poster: 'https://images.squarespace-cdn.com/content/v1/69bc60d4fb883b5df9cb1500/912d25a1-8e1e-4734-bf97-26b4c0f1b143/Silent+Tansion.jpg?format=1500w',
+};
+
+const ARTISTS = [];
+/* ===================================================================== */
+
+startGallery({ GALLERY, STATEMENT, ARTISTS });
+</script>
+</body>
+</html>
