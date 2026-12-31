@@ -5,11 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Surface · Nxera Art Gallery</title>
-<link rel="stylesheet" href="../engine/gallery.css?v=5">
+<link rel="stylesheet" href="../engine/gallery.css?v=6">
 </head>
 <body>
 <script type="module">
-import { startGallery } from '../engine/gallery.js?v=5';
+import { startGallery } from '../engine/gallery.js?v=6';
 
 const ASSETS = {
   "poster": "assets/poster.jpg",
@@ -73,7 +73,8 @@ const GALLERY = {
   floor: 'concrete',
   floorColor: '#55565a',      // charcoal concrete
   roomScale: 0.65,            // a smaller, lower hall than Surface 2 (1 = full size)
-  artScale: 1.25,             // hang works 25% larger than life (1 = true size)
+  artScale: 1.6,              // hang works larger than life so they read well on screen (1 = true size)
+  minSize: 1.1,               // small works hang at least 1.1 m on their long side
   fillWalls: true,            // spread the artists out so every wall is used
   windows: ['east'],          // the east wall is a big window over the city at dusk
   windowView: 'window-street.mp4',   // a looping street film outside the window (or a photo, or remove for the drawn skyline)

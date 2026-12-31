@@ -573,6 +573,8 @@ await Promise.all(WORKS.map(w => probe(w.src).then(aspect => {
 
 // GALLERY.artScale hangs every work a little larger than life (1 = true size)
 const ART_SCALE = clamp(GALLERY.artScale || 1, 0.5, 2);
+// GALLERY.minSize (metres): small works are hung at least this big on their long side, so they still read on the wall
+const MIN_LONG = GALLERY.minSize || 0;
 // Pedestal sets for sculptures: [width, depth, height, distance out from the wall] in metres.
 const PED_SETS = {
   1: [[0.5, 0.5, 1.0, 0.7]],
@@ -594,9 +596,9 @@ for (const w of WORKS) {
     continue;
   }
   if (w.video && !w.videoInset) w.aspect = w.videoAspect || 16 / 9;           // screens take the video's shape
-  const L = (w.hang || w.width || sizeLong(w.size) || 1.0) * ART_SCALE;
+  const L = Math.max((w.hang || w.width || sizeLong(w.size) || 1.0) * ART_SCALE, MIN_LONG);
   let ww = w.aspect >= 1 ? L : L * w.aspect, hh = ww / w.aspect;
-  const k = Math.min(1, 2.0 * ART_SCALE / hh, 2.6 * ART_SCALE / ww);
+  const k = Math.min(1, Math.min(2.0 * ART_SCALE, 2.4) / hh, Math.min(2.6 * ART_SCALE, 3.4) / ww);
   w.w = ww * k; w.h = hh * k;
 }
 
@@ -637,6 +639,7 @@ function plan(m, strict) {
   return units;
 }
 let units = plan(1);
+if (GALLERY.fillWalls && !plan(1, true)) console.warn('The works do not all fit on the walls: raise roomScale or lower artScale / minSize.');
 if (GALLERY.fillWalls && plan(1, true)) {
   // stretch the gaps between artists as far as the walls allow, so no wall is left bare at the end
   let lo = 1, hi = 6;
