@@ -56,7 +56,10 @@ const V3 = THREE.Vector3;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isTouch = matchMedia('(pointer: coarse)').matches;
-const RX = 24, RZ = 14, RH = 5;                 // half-width, half-depth, height of the hall (metres)
+// GALLERY.roomScale (0.65 – 1) makes the hall smaller for shows with fewer or smaller works.
+const SC = Math.min(1, Math.max(0.65, GALLERY.roomScale || 1));
+const RX = 24 * SC, RZ = 14 * SC, RH = 5;   // half-width, half-depth, height of the hall (metres)
+const PX = 8 * SC, PZ0 = -10 * SC, PZ1 = 7 * SC, EZ = RZ - 7.5 - (1 - SC) * 4; // partitions (x, from z0 to z1) and the entrance wall (z)
 const PART_H = 3.8, EYE = 1.6, CENTER = 1.5, MARGIN = 0.6;
 const FOV = 65, FOV_MIN = 20, FOV_MAX = 75;
 const TEX_W = isTouch ? 600 : 1000;
@@ -104,7 +107,7 @@ const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xf4f3f0);
-const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.05, 120);
+const camera = new THREE.PerspectiveCamera(FOV, innerWidth / innerHeight, 0.05, 400);
 camera.rotation.order = 'YXZ';
 let fovTarget = FOV;
 
@@ -240,7 +243,89 @@ function dress(cx, cz, len, nx, nz, cornice) {
   if (cornice) bar(cx, cz, len, nx, nz, RH - 0.09, 0.18, 0.07, corniceMat);
 }
 
+/* ---------- a floor-to-ceiling window wall looking out over the city (GALLERY.windows: ['east']) ---------- */
+function rng(seed) { let x = seed; return () => (x = (x * 16807) % 2147483647) / 2147483647; }
+// Dusk sky: a tall gradient behind the skyline.
+function skyTexture() {
+  const c = document.createElement('canvas'); c.width = 8; c.height = 512;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 512, 0, 0);
+  [[0, '#f3b37a'], [0.05, '#e08c63'], [0.14, '#a76a78'], [0.3, '#4f4f7e'], [0.55, '#283257'], [1, '#0c1226']].forEach(([o, col]) => gr.addColorStop(o, col));
+  g.fillStyle = gr; g.fillRect(0, 0, 8, 512);
+  return canvasTex(c);
+}
+// City blocks drawn on a transparent canvas: towers far away, low roofs with water towers up close.
+function skylineTexture(near) {
+  const W = 4096, H = near ? 480 : 1230, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), r = rng(near ? 7 : 3);
+  const layers = near
+    ? [{ col: '#16171d', min: 60, max: 260, wmin: 120, wmax: 340, lit: 0.18, tanks: true }]
+    : [{ col: '#454866', min: 120, max: 620, wmin: 40, wmax: 120, lit: 0.10, tall: 0.05 },
+       { col: '#30334b', min: 80, max: 430, wmin: 50, wmax: 150, lit: 0.16, tall: 0.03 },
+       { col: '#20222f', min: 50, max: 230, wmin: 70, wmax: 190, lit: 0.22 }];
+  for (const L of layers) {
+    let x = -20;
+    while (x < W) {
+      const bw = L.wmin + r() * (L.wmax - L.wmin);
+      let bh = L.min + r() * (L.max - L.min);
+      if (L.tall && r() < L.tall) bh = H * (0.72 + r() * 0.18);
+      const top = H - bh;
+      g.fillStyle = L.col; g.fillRect(x, top, bw, bh);
+      if (!near && bh > H * 0.55) g.fillRect(x + bw / 2 - 2, top - bh * 0.12, 4, bh * 0.12);       // spire
+      if (!near && r() < 0.3) g.fillRect(x + bw * 0.15, top - 14, bw * 0.7, 14);                    // setback
+      // lit windows
+      const cw = near ? 14 : 7, chh = near ? 18 : 9;
+      for (let wy = top + chh; wy < H - chh; wy += chh * 1.9)
+        for (let wx = x + cw; wx < x + bw - cw; wx += cw * 1.8)
+          if (r() < L.lit) { g.fillStyle = `rgba(255,${200 + r() * 40 | 0},${120 + r() * 60 | 0},${0.55 + r() * 0.4})`; g.fillRect(wx, wy, cw, chh); }
+      if (L.tanks && r() < 0.55) {                                                                  // wooden water tower
+        const tx = x + bw * (0.2 + r() * 0.5), tw = 34 + r() * 16, th = tw * 1.1, ty = top - 26 - th;
+        g.fillStyle = '#0f1014';
+        g.fillRect(tx + 4, top - 26, 3, 26); g.fillRect(tx + tw - 7, top - 26, 3, 26);              // legs
+        g.fillRect(tx, ty, tw, th);
+        g.beginPath(); g.moveTo(tx - 3, ty); g.lineTo(tx + tw / 2, ty - tw * 0.45); g.lineTo(tx + tw + 3, ty); g.fill();
+      }
+      x += bw + (near ? r() * 30 : -r() * 10);
+    }
+  }
+  return canvasTex(c);
+}
+function buildWindowWall() {
+  const SILL = 0.55, HEAD = 4.05, PIER = 1.2, z0 = -RZ + PIER, z1 = RZ - PIER;
+  const solid = (y0, y1, za, zb) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(zb - za, y1 - y0), wallMat);
+    m.position.set(RX, (y0 + y1) / 2, (za + zb) / 2); m.rotation.y = -Math.PI / 2;
+    scene.add(m); wallMeshes.push(m);
+  };
+  solid(0, SILL, -RZ, RZ); solid(HEAD, RH, -RZ, RZ);
+  solid(SILL, HEAD, -RZ, z0); solid(SILL, HEAD, z1, RZ);
+  dress(RX, 0, RZ * 2, -1, 0, true);
+  // black steel frame: sill, head and mullions about every 2.4 m
+  const steel = new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.5, metalness: 0.4 });
+  const box = (sx, sy, sz, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), steel); m.position.set(x, y, z); scene.add(m); };
+  box(0.3, 0.06, z1 - z0 + 0.1, RX - 0.12, SILL, 0);
+  box(0.16, 0.1, z1 - z0 + 0.1, RX - 0.06, HEAD, 0);
+  const n = Math.round((z1 - z0) / 2.4);
+  for (let i = 0; i <= n; i++) box(0.14, HEAD - SILL, 0.07, RX - 0.05, (SILL + HEAD) / 2, z0 + (z1 - z0) * i / n);
+  box(0.1, 0.05, z1 - z0, RX - 0.04, SILL + (HEAD - SILL) * 0.78, 0);                    // transom
+  // faint glass
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, HEAD - SILL), new THREE.MeshBasicMaterial({ color: 0xbcd0dc, transparent: true, opacity: 0.07, depthWrite: false }));
+  glass.position.set(RX + 0.02, (SILL + HEAD) / 2, 0); glass.rotation.y = -Math.PI / 2; scene.add(glass);
+  // outside: street, sky and the city
+  const out = (w, h, x, y, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, 0); m.rotation.y = -Math.PI / 2; scene.add(m); return m; };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 340), new THREE.MeshBasicMaterial({ color: 0x1c1d22 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(RX + 45, -0.02, 0); scene.add(ground);
+  out(360, 260, RX + 85, 130, new THREE.MeshBasicMaterial({ map: skyTexture() }));
+  if (GALLERY.windowView) {                                                             // your own photo of the view
+    const m = out(200, 75, RX + 70, 37.5, new THREE.MeshBasicMaterial({ color: 0x333333 }));
+    new THREE.TextureLoader().setCrossOrigin("anonymous").load(GALLERY.windowView, t => { t.colorSpace = THREE.SRGBColorSpace; m.material.map = t; m.material.color.set(0xffffff); m.material.needsUpdate = true; });
+  } else {
+    out(300, 90, RX + 70, 45, new THREE.MeshBasicMaterial({ map: skylineTexture(false), transparent: true, alphaTest: 0.5 }));
+    out(130, 15.2, RX + 24, 7.6 - 1.5, new THREE.MeshBasicMaterial({ map: skylineTexture(true), transparent: true, alphaTest: 0.5 }));
+  }
+}
+const WINDOW_EAST = (GALLERY.windows || []).includes('east');
 for (const [cx, cz, len, nx, nz] of [[0, -RZ, RX * 2, 0, 1], [RX, 0, RZ * 2, -1, 0], [0, RZ, RX * 2, 0, -1], [-RX, 0, RZ * 2, 1, 0]]) {
+  if (WINDOW_EAST && nx === -1) { buildWindowWall(); continue; }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(len, RH), wallMat);
   m.position.set(cx, RH / 2, cz);
   m.lookAt(cx + nx, RH / 2, cz + nz);
@@ -249,7 +334,7 @@ for (const [cx, cz, len, nx, nz] of [[0, -RZ, RX * 2, 0, 1], [RX, 0, RZ * 2, -1,
 }
 
 // Free-standing walls: two partitions and the entrance (title) wall. [centreX, centreZ, sizeX, sizeZ, height]
-const SOLIDS = [[-8, -1.5, 0.2, 17, PART_H], [8, -1.5, 0.2, 17, PART_H], [0, 6.5, 10, 0.3, 4.6]];
+const SOLIDS = [[-PX, (PZ0 + PZ1) / 2, 0.2, PZ1 - PZ0, PART_H], [PX, (PZ0 + PZ1) / 2, 0.2, PZ1 - PZ0, PART_H], [0, EZ, 10, 0.3, Math.min(4.6, RH - 0.3)]];
 const entranceMat = GALLERY.entranceColor != null ? new THREE.MeshStandardMaterial({ color: GALLERY.entranceColor, roughness: 0.95 }) : wallMat;
 SOLIDS.forEach(([x, z, sx, sz, h], k) => {
   const front = k === SOLIDS.length - 1 ? [wallMat, wallMat, wallMat, wallMat, entranceMat, wallMat] : wallMat;
@@ -277,19 +362,19 @@ function face(ax, az, bx, bz) {
   return { ax, az, len, t, n: { x: -t.z, z: t.x } };
 }
 const FACES = [
-  face(-RX, RZ, -RX, -RZ),        // west wall
-  face(-RX, -RZ, -8, -RZ),        // north wall, west part
-  face(-8.1, -10, -8.1, 7),       // left partition, west side
-  face(-8, RZ, -RX, RZ),          // south wall, west part
-  face(-7.9, 7, -7.9, -10),       // left partition, east side
-  face(-8, -RZ, 8, -RZ),          // north wall, middle
-  face(7.9, -10, 7.9, 7),         // right partition, west side
-  face(5, 6.35, -5, 6.35),        // back of the entrance wall
-  face(8.1, 7, 8.1, -10),         // right partition, east side
-  face(8, -RZ, RX, -RZ),          // north wall, east part
-  face(RX, -RZ, RX, RZ),          // east wall
-  face(RX, RZ, 8, RZ),            // south wall, east part
-  face(8, RZ, -8, RZ),            // south wall, middle (overflow)
+  face(-RX, RZ, -RX, -RZ),          // west wall
+  face(-RX, -RZ, -PX, -RZ),         // north wall, west part
+  face(-PX - 0.1, PZ0, -PX - 0.1, PZ1), // left partition, west side
+  face(-PX, RZ, -RX, RZ),           // south wall, west part
+  face(-PX + 0.1, PZ1, -PX + 0.1, PZ0), // left partition, east side
+  face(-PX, -RZ, PX, -RZ),          // north wall, middle
+  face(PX - 0.1, PZ0, PX - 0.1, PZ1),   // right partition, west side
+  face(5, EZ - 0.15, -5, EZ - 0.15),    // back of the entrance wall
+  face(PX + 0.1, PZ1, PX + 0.1, PZ0),   // right partition, east side
+  face(PX, -RZ, RX, -RZ),           // north wall, east part
+  ...(WINDOW_EAST ? [] : [face(RX, -RZ, RX, RZ)]),   // east wall (unless it is a window)
+  face(RX, RZ, PX, RZ),             // south wall, east part
+  face(PX, RZ, -PX, RZ),            // south wall, middle (overflow)
 ];
 
 /* ---------- materials, labels, signs ---------- */
@@ -414,7 +499,7 @@ function buildEntrance() {
   g.fillStyle = INK3; g.font = '30px "Helvetica Neue", Helvetica, Arial, sans-serif';
   g.fillText(isTouch ? 'Tap to read the statement' : 'Click to read the statement', 46, H - 110);
 
-  const wM = 6.4, hM = wM * H / W, z = 6.5 + 0.15 + 0.006;
+  const wM = 6.4, hM = wM * H / W, z = EZ + 0.15 + 0.006;
   const board = new THREE.Mesh(new THREE.PlaneGeometry(wM, hM), new THREE.MeshBasicMaterial({ map: canvasTex(c), transparent: true }));
   board.position.set(-1.7, 0.35 + hM / 2, z);
   board.userData = { kind: 'statement' };
@@ -423,14 +508,21 @@ function buildEntrance() {
   if (STATEMENT.poster) {
     const ph = 2.5, pw = ph * 0.75;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.06, ph + 0.06, 0.04), FRAMES.black);
-    frame.position.set(3.25, 2.25, 6.65 + 0.02);
+    frame.position.set(3.25, 2.25, EZ + 0.15 + 0.02);
     scene.add(frame);
     const pm = new THREE.MeshBasicMaterial({ color: 0xdddddd });
     const poster = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), pm);
-    poster.position.set(3.25, 2.25, 6.65 + 0.043);
+    poster.position.set(3.25, 2.25, EZ + 0.15 + 0.043);
     poster.userData = { kind: 'poster' };
     scene.add(poster); clickables.push(poster);
-    new THREE.TextureLoader().load(STATEMENT.poster, t => { t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.color.set(0xffffff); pm.needsUpdate = true; });
+    new THREE.TextureLoader().load(STATEMENT.poster, t => {
+      t.colorSpace = THREE.SRGBColorSpace; pm.map = t; pm.color.set(0xffffff); pm.needsUpdate = true;
+      const ar = t.image.width / t.image.height;                 // keep the poster's own shape (portrait or square)
+      if (Math.abs(ar - 0.75) > 0.02) {
+        const k = ar / 0.75; poster.scale.x = k; frame.scale.x = (pw * k + 0.06) / (pw + 0.06);
+        const dx = (pw * k - pw) / 2; poster.position.x += dx; frame.position.x += dx;
+      }
+    });
   }
   return { pos: new V3(-0.2, 2.35, z), normal: new V3(0, 0, 1), w: 9.6, h: 4.3, right: 4.8 };
 }
@@ -456,6 +548,8 @@ await Promise.all(WORKS.map(w => probe(w.src).then(aspect => {
   barEl.style.width = (++probed / WORKS.length * 50) + '%';
 })));
 
+// GALLERY.artScale hangs every work a little larger than life (1 = true size)
+const ART_SCALE = clamp(GALLERY.artScale || 1, 0.5, 2);
 // Pedestal sets for sculptures: [width, depth, height, distance out from the wall] in metres.
 const PED_SETS = {
   1: [[0.5, 0.5, 1.0, 0.7]],
@@ -477,9 +571,9 @@ for (const w of WORKS) {
     continue;
   }
   if (w.video && !w.videoInset) w.aspect = w.videoAspect || 16 / 9;           // screens take the video's shape
-  const L = w.hang || w.width || sizeLong(w.size) || 1.0;
+  const L = (w.hang || w.width || sizeLong(w.size) || 1.0) * ART_SCALE;
   let ww = w.aspect >= 1 ? L : L * w.aspect, hh = ww / w.aspect;
-  const k = Math.min(1, 2.0 / hh, 2.6 / ww);
+  const k = Math.min(1, 2.0 * ART_SCALE / hh, 2.6 * ART_SCALE / ww);
   w.w = ww * k; w.h = hh * k;
 }
 
@@ -487,42 +581,81 @@ const GAP = 0.7, ARTIST_GAP = 1.7;
 // Centre height of a work: eye level, but always clear of the chair rail.
 const hangY = w => Math.max(CENTER, (DADO ? DADO + 0.2 : 0.3) + w.h / 2);
 const artistInfo = ARTISTS.map(() => ({}));
-let fi = 0, cur = MARGIN;
-const room = len => cur + len <= FACES[fi].len - MARGIN;
-const nextFace = () => { if (fi < FACES.length - 1) { fi++; cur = MARGIN; } };
 // a hanging work takes only its lead-in (label, then the work) plus a little room after it
 const slotW = w => w.display === 'hanging' ? w.lead + 0.4 : w.w + LABEL_GAP + LABEL_W + 0.06;
 
-ARTISTS.forEach((a, ai) => {
-  const ws = WORKS.filter(w => w.ai === ai);
-  const sign = makeSign(a.name);
-  // a hanging work stands out from the wall, so hang it past the artist's name to keep the name in view
-  ws.forEach((w, j) => { if (w.display === 'hanging') w.lead = Math.max(LABEL_W + LABEL_GAP + 0.5, j === 0 ? sign.w + 0.4 : 0); });
-  const block = Math.max(ws.reduce((s, w) => s + slotW(w), 0) + GAP * (ws.length - 1), sign.w);
-  if (cur > MARGIN) cur += ARTIST_GAP - GAP;
-  if (!room(block)) nextFace();
-  let signPlaced = false;
-  ws.forEach(w => {
-    if (!room(slotW(w))) nextFace();
-    const f = FACES[fi];
-    if (!signPlaced) {
+const SIGNS = ARTISTS.map(a => makeSign(a.name));
+// a hanging work stands out from the wall, so hang it past the artist's name to keep the name in view
+ARTISTS.forEach((a, ai) => WORKS.filter(w => w.ai === ai).forEach((w, j) => {
+  if (w.display === 'hanging') w.lead = Math.max(LABEL_W + LABEL_GAP + 0.5, j === 0 ? SIGNS[ai].w + 0.4 : 0);
+}));
+
+// Plan where everything goes along the walls. m stretches the space between artists.
+// strict: return null when the works no longer fit on the walls (otherwise the last wall overflows).
+function plan(m, strict) {
+  let fi = 0, cur = MARGIN;
+  const roomFor = len => cur + len <= FACES[fi].len - MARGIN;
+  const next = () => { if (fi >= FACES.length - 1) return false; fi++; cur = MARGIN; return true; };
+  const units = [];                                   // one per artist per wall face: { ai, fi, items: [{ w | sign, s }] }
+  for (let ai = 0; ai < ARTISTS.length; ai++) {
+    const ws = WORKS.filter(w => w.ai === ai), sign = SIGNS[ai];
+    const block = Math.max(ws.reduce((t, w) => t + slotW(w), 0) + GAP * (ws.length - 1), sign.w);
+    if (cur > MARGIN) cur += ARTIST_GAP * m - GAP;
+    if (!roomFor(block) && !next() && strict) return null;
+    let unit = null, signDone = false;
+    for (const w of ws) {
+      if (!roomFor(slotW(w)) && !next() && strict) return null;
+      if (!unit || unit.fi !== fi) { unit = { ai, fi, items: [], cont: signDone }; units.push(unit); }
+      if (!signDone) { unit.items.push({ sign, s: cur }); signDone = true; }
+      unit.items.push({ w, s: cur });
+      cur += slotW(w) + GAP;
+    }
+  }
+  return units;
+}
+let units = plan(1);
+if (GALLERY.fillWalls && plan(1, true)) {
+  // stretch the gaps between artists as far as the walls allow, so no wall is left bare at the end
+  let lo = 1, hi = 6;
+  for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (plan(mid, true)) lo = mid; else hi = mid; }
+  units = plan(lo, true);
+}
+if (GALLERY.fillWalls) {
+  // then share what is left on each wall evenly between the artists on it
+  const byFace = {};
+  units.forEach(u => (byFace[u.fi] = byFace[u.fi] || []).push(u));
+  for (const [f, us] of Object.entries(byFace)) {
+    const endOf = u => Math.max(...u.items.map(it => it.s + (it.w ? slotW(it.w) : it.sign.w)));
+    const left = FACES[f].len - MARGIN - Math.max(...us.map(endOf));
+    if (left <= 0) continue;
+    us.forEach((u, j) => {
+      const shift = u.cont ? 0 : left * (j + 1) / (us.length + 1);   // even spaces, ends included
+      u.items.forEach(it => { it.s += shift; });
+    });
+  }
+}
+// place the names and works
+for (const u of units) {
+  const f = FACES[u.fi], ai = u.ai, ws = WORKS.filter(w => w.ai === ai);
+  for (const it of u.items) {
+    if (it.sign) {
+      const sign = it.sign;
       const sy = Math.max(...ws.map(x => hangY(x) + x.h / 2)) + 0.12 + sign.h / 2;
-      const sp = new V3(f.ax + f.t.x * (cur + sign.w / 2), sy, f.az + f.t.z * (cur + sign.w / 2));
+      const sp = new V3(f.ax + f.t.x * (it.s + sign.w / 2), sy, f.az + f.t.z * (it.s + sign.w / 2));
       sign.mesh.position.set(sp.x + f.n.x * 0.006, sy, sp.z + f.n.z * 0.006);
       sign.mesh.lookAt(sign.mesh.position.x + f.n.x, sy, sign.mesh.position.z + f.n.z);
       sign.mesh.userData = { kind: 'artist', ai };
       scene.add(sign.mesh); clickables.push(sign.mesh);
-      artistInfo[ai] = { sign, signPos: sp, face: f, fi, first: w.i, s0: cur, s1: cur + sign.w, top: sy + sign.h / 2 };
-      signPlaced = true;
+      artistInfo[ai] = { sign, signPos: sp, face: f, fi: u.fi, first: ws[0].i, s0: it.s, s1: it.s + sign.w, top: sy + sign.h / 2 };
+      continue;
     }
-    const s = cur + (w.display === 'hanging' ? w.lead : w.w / 2);
+    const w = it.w, s = it.s + (w.display === 'hanging' ? w.lead : w.w / 2);
     w.pos = new V3(f.ax + f.t.x * s, hangY(w), f.az + f.t.z * s);
     w.normal = new V3(f.n.x, 0, f.n.z);
     const info = artistInfo[ai];
-    if (info.fi === fi && cur < info.s1 && cur + slotW(w) > info.s0) w.signTop = info.top;   // the name is above this work
-    cur += slotW(w) + GAP;
-  });
-});
+    if (info.fi === u.fi && it.s < info.s1 && it.s + slotW(w) > info.s0) w.signTop = info.top;   // the name is above this work
+  }
+}
 
 const texLoader = new THREE.TextureLoader();
 texLoader.setCrossOrigin('anonymous');
@@ -780,6 +913,8 @@ if (!WORKS.length) ready();
 /* ---------- movement & collisions ---------- */
 const pos = new V3(0, EYE, RZ - 0.8);
 let yaw = 0, pitch = 0.07, anim = null;
+// test hook: #view=x,z,yaw opens the gallery at that spot
+{ const m = /view=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/.exec(location.hash); if (m) { pos.set(+m[1], EYE, +m[2]); yaw = +m[3]; } }
 const fadeEl = $('fade');
 
 function blocked(x, z, r = 0.35) {
@@ -941,7 +1076,7 @@ function showWork(w) {
     }
     const act = el('div', 'actions');
     act.append(button('Inquire', () => inquire(w), true), button('Zoom', () => openViewer(imgUrl(w.showBack && w.backSrc ? w.backSrc : w.src, 2500), [w.title, w.artist, w.price].filter(Boolean).join(' — '))));
-    if (w.video) act.append(button('Watch video', () => openVideo(w.video, [w.title, w.artist].join(' — '))));
+    if (w.video) act.append(button('Watch video', () => openVideo(w.fullVideo || w.video, [w.title, w.artist].join(' — '))));
     if (w.display === 'hanging') act.append(button('Other side', () => { w.showBack = !w.showBack; goTo(workTarget(w)); }));
     b.append(act);
     if (w.description) b.append(el('div', 'text', w.description));

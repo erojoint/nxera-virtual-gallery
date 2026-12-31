@@ -5,11 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Surface · Nxera Art Gallery</title>
-<link rel="stylesheet" href="../engine/gallery.css?v=3">
+<link rel="stylesheet" href="../engine/gallery.css?v=4">
 </head>
 <body>
 <script type="module">
-import { startGallery } from '../engine/gallery.js?v=3';
+import { startGallery } from '../engine/gallery.js?v=4';
 
 const ASSETS = {
   "poster": "assets/poster.jpg",
@@ -46,6 +46,8 @@ const ASSETS = {
    - display: 'hanging' with backSrc: (the back image) hangs a double-sided
      work from the ceiling, standing out from the wall, so visitors can
      walk around it; the panel gets an "Other side" button.
+   - fullVideo (optional): a different .mp4 for the "Watch video" button,
+     e.g. the full-length HD version, while the wall plays the short one.
    - videoInset: [left, top, right, bottom] (fractions of the image) plays
      the video inside that part of the work instead of over the whole work.
    ===================================================================== */
@@ -70,6 +72,11 @@ const GALLERY = {
   lettering: '#4a1416',       // artist names on the wall, in the poster's oxblood
   floor: 'concrete',
   floorColor: '#55565a',      // charcoal concrete
+  roomScale: 0.65,            // a smaller, lower hall than Surface 2 (1 = full size)
+  artScale: 1.25,             // hang works 25% larger than life (1 = true size)
+  fillWalls: true,            // spread the artists out so every wall is used
+  windows: ['east'],          // the east wall is a big window over the city at dusk
+  // windowView: 'assets/window-view.jpg',   // optional: your own photo of the view instead
 };
 
 const STATEMENT = {
@@ -332,7 +339,7 @@ As part of our commitment to amplifying diverse global voices, Aydogan’s immer
 
 We invite you to experience I am U—an evocative exploration of depth that does not merely sit on a wall, but pulses with a bold, honest resonance.`,
     works: [
-      { src: ASSETS.ero_iamu, title: 'IamU', year: '', medium: 'Mixed media with embedded video', size: '', price: '$1,770', frame: 'none', hang: 1.1, video: 'ero-iamu.mp4', videoInset: [0.255, 0.428, 0.665, 0.6] },
+      { src: ASSETS.ero_iamu, title: 'IamU', year: '', medium: 'Mixed media with embedded video', size: '', price: '$1,770', frame: 'none', hang: 1.1, video: 'ero-iamu.mp4', fullVideo: 'ero-i-am-you-hd.mp4', videoInset: [0.255, 0.428, 0.665, 0.6] },
     ],
   },
   {
