@@ -60,6 +60,8 @@ const isTouch = matchMedia('(pointer: coarse)').matches;
 const SC = Math.min(1, Math.max(0.65, GALLERY.roomScale || 1));
 const RX = 24 * SC, RZ = 14 * SC, RH = 5;   // half-width, half-depth, height of the hall (metres)
 const PX = 8 * SC, PZ0 = -10 * SC, PZ1 = 7 * SC, EZ = RZ - 7.5 - (1 - SC) * 4; // partitions (x, from z0 to z1) and the entrance wall (z)
+// entrance wall width: narrower in a small hall so the passages beside it stay at least 2.3 m wide
+const EW = Math.min(10, 2 * (PX - 0.1 - 2.3)), EK = EW / 10;
 const PART_H = 3.8, EYE = 1.6, CENTER = 1.5, MARGIN = 0.6;
 const FOV = 65, FOV_MIN = 20, FOV_MAX = 75;
 const TEX_W = isTouch ? 600 : 1000;
@@ -357,7 +359,7 @@ for (const [cx, cz, len, nx, nz] of [[0, -RZ, RX * 2, 0, 1], [RX, 0, RZ * 2, -1,
 }
 
 // Free-standing walls: two partitions and the entrance (title) wall. [centreX, centreZ, sizeX, sizeZ, height]
-const SOLIDS = [[-PX, (PZ0 + PZ1) / 2, 0.2, PZ1 - PZ0, PART_H], [PX, (PZ0 + PZ1) / 2, 0.2, PZ1 - PZ0, PART_H], [0, EZ, 10, 0.3, Math.min(4.6, RH - 0.3)]];
+const SOLIDS = [[-PX, (PZ0 + PZ1) / 2, 0.2, PZ1 - PZ0, PART_H], [PX, (PZ0 + PZ1) / 2, 0.2, PZ1 - PZ0, PART_H], [0, EZ, EW, 0.3, Math.min(4.6, RH - 0.3)]];
 const entranceMat = GALLERY.entranceColor != null ? new THREE.MeshStandardMaterial({ color: GALLERY.entranceColor, roughness: 0.95 }) : wallMat;
 SOLIDS.forEach(([x, z, sx, sz, h], k) => {
   const front = k === SOLIDS.length - 1 ? [wallMat, wallMat, wallMat, wallMat, entranceMat, wallMat] : wallMat;
@@ -392,7 +394,7 @@ const FACES = [
   face(-PX + 0.1, PZ1, -PX + 0.1, PZ0), // left partition, east side
   face(-PX, -RZ, PX, -RZ),          // north wall, middle
   face(PX - 0.1, PZ0, PX - 0.1, PZ1),   // right partition, west side
-  face(5, EZ - 0.15, -5, EZ - 0.15),    // back of the entrance wall
+  face(EW / 2, EZ - 0.15, -EW / 2, EZ - 0.15),    // back of the entrance wall
   face(PX + 0.1, PZ1, PX + 0.1, PZ0),   // right partition, east side
   face(PX, -RZ, RX, -RZ),           // north wall, east part
   ...(WINDOW_EAST ? [] : [face(RX, -RZ, RX, RZ)]),   // east wall (unless it is a window)
@@ -522,20 +524,20 @@ function buildEntrance() {
   g.fillStyle = INK3; g.font = '30px "Helvetica Neue", Helvetica, Arial, sans-serif';
   g.fillText(isTouch ? 'Tap to read the statement' : 'Click to read the statement', 46, H - 110);
 
-  const wM = 6.4, hM = wM * H / W, z = EZ + 0.15 + 0.006;
+  const wM = 6.4 * EK, hM = wM * H / W, z = EZ + 0.15 + 0.006;
   const board = new THREE.Mesh(new THREE.PlaneGeometry(wM, hM), new THREE.MeshBasicMaterial({ map: canvasTex(c), transparent: true }));
-  board.position.set(-1.7, 0.35 + hM / 2, z);
+  board.position.set(-1.7 * EK, 0.35 + hM / 2, z);
   board.userData = { kind: 'statement' };
   scene.add(board); clickables.push(board);
 
   if (STATEMENT.poster) {
-    const ph = 2.5, pw = ph * 0.75;
+    const ph = 2.5 * EK, pw = ph * 0.75, py = 0.35 + 1.9 * EK;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.06, ph + 0.06, 0.04), FRAMES.black);
-    frame.position.set(3.25, 2.25, EZ + 0.15 + 0.02);
+    frame.position.set(3.25 * EK, py, EZ + 0.15 + 0.02);
     scene.add(frame);
     const pm = new THREE.MeshBasicMaterial({ color: 0xdddddd });
     const poster = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), pm);
-    poster.position.set(3.25, 2.25, EZ + 0.15 + 0.043);
+    poster.position.set(3.25 * EK, py, EZ + 0.15 + 0.043);
     poster.userData = { kind: 'poster' };
     scene.add(poster); clickables.push(poster);
     new THREE.TextureLoader().load(STATEMENT.poster, t => {
@@ -547,7 +549,7 @@ function buildEntrance() {
       }
     });
   }
-  return { pos: new V3(-0.2, 2.35, z), normal: new V3(0, 0, 1), w: 9.6, h: 4.3, right: 4.8 };
+  return { pos: new V3(-0.2 * EK, 0.35 + 2 * EK, z), normal: new V3(0, 0, 1), w: 9.6 * EK, h: 4.3 * EK, right: 4.8 * EK };
 }
 const ENTRANCE = buildEntrance();
 
