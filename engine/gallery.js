@@ -58,10 +58,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isTouch = matchMedia('(pointer: coarse)').matches;
 // GALLERY.roomScale (0.65 – 1) makes the hall smaller for shows with fewer or smaller works.
 const SC = Math.min(1, Math.max(0.65, GALLERY.roomScale || 1));
-const RX = 24 * SC, RZ = 14 * SC, RH = 5;   // half-width, half-depth, height of the hall (metres)
-const PX = 8 * SC, PZ0 = -10 * SC, PZ1 = 7 * SC, EZ = RZ - 7.5 - (1 - SC) * 4; // partitions (x, from z0 to z1) and the entrance wall (z)
-// entrance wall width: narrower in a small hall so the passages beside it stay at least 2.3 m wide
-const EW = Math.min(10, 2 * (PX - 0.1 - 2.3)), EK = EW / 10;
+// GALLERY.ceiling: height of the hall in metres (default 5).
+const RX = 24 * SC, RZ = 14 * SC, RH = clamp(GALLERY.ceiling || 5, 4.6, 8);   // half-width, half-depth, height of the hall (metres)
+// The entrance wall shrinks a little in a smaller hall, and the partitions move out so the passages
+// on either side of it stay wide. GALLERY.passage sets that width in metres (default 3.6 in a smaller hall).
+const EW = Math.min(10, 9 * SC + 1), EK = EW / 10;
+const PASSAGE = GALLERY.passage ?? (SC < 1 ? 3.6 : 2.9);
+const PX = Math.max(8 * SC, EW / 2 + 0.1 + PASSAGE), PZ0 = -10 * SC, PZ1 = 7 * SC, EZ = RZ - 7.5 - (1 - SC) * 4; // partitions (x, from z0 to z1) and the entrance wall (z)
 const PART_H = 3.8, EYE = 1.6, CENTER = 1.5, MARGIN = 0.6;
 const FOV = 65, FOV_MIN = 20, FOV_MAX = 75;
 const TEX_W = isTouch ? 600 : 1000;
