@@ -68,6 +68,14 @@
   #iBody .sold::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #c8102e; }
   #iBody .actions { display: flex; gap: 8px; margin-top: 12px; }
   #iBody .actions button { flex: 1; }
+  #iBody .inq { margin-top: 10px; padding: 12px; background: #f4f2ee; border: 1px solid #e2ded7; }
+  #iBody .inq-t { margin: 0 0 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #666; }
+  #iBody .inq-row { display: flex; gap: 6px; }
+  #iBody .inq-row a { flex: 1; text-align: center; padding: 9px 6px; border: 1px solid #181818; background: #fff; color: #181818; font-size: 12px; letter-spacing: .06em; text-decoration: none; }
+  #iBody .inq-row a:first-child { background: #181818; color: #fff; }
+  #iBody .inq-row a:hover { background: #333; color: #fff; }
+  #iBody .inq-a { margin: 10px 0 0; font-size: 12px; line-height: 1.5; color: #555; }
+  #iBody .inq-copy { all: unset; cursor: pointer; color: #181818; font-weight: 600; border-bottom: 1px solid currentColor; }
   #iBody .text { margin-top: 12px; font-size: 13px; line-height: 1.6; white-space: pre-line; }
   #iBody .about { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
   #iBody .about h3 { font-size: 10px; font-weight: 500; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); }

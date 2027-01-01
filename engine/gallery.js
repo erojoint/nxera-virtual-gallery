@@ -1164,20 +1164,44 @@ let current = -1, mode = null;                 // current = index into STOPS
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function button(label, fn, dark) { const b = el('button', dark ? 'dark' : '', label); b.onclick = () => { stopTour(); fn(); }; return b; }
 
-function inquire(w) {
+function inquire(w, anchor) {
   const subject = `Inquiry: "${w.title}" by ${w.artist} — ${GALLERY.exhibition}`;
-  const a = document.createElement('a');
-  if (GALLERY.inquireEmail) {
-    const text = `Hello,\n\nI am interested in "${w.title}" by ${w.artist}${w.price ? ` (${w.price})` : ''}, shown in ${GALLERY.exhibition} at ${GALLERY.gallery}.\n\nThank you,\n`;
-    a.href = `mailto:${GALLERY.inquireEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
-    copyText(subject);
-    toast(`Opening your email to ${GALLERY.inquireEmail}… If nothing opens, email us there — the subject is copied: ${subject}`);
-  } else {
+  if (!GALLERY.inquireEmail) {
+    const a = document.createElement('a');
     a.href = GALLERY.inquirePage; a.target = '_blank'; a.rel = 'noopener';
     copyText(subject);
     toast(`Copied: ${subject} — paste it into the message on the contact page.`);
+    document.body.appendChild(a); a.click(); a.remove();
+    return;
   }
-  document.body.appendChild(a); a.click(); a.remove();
+  // Not every visitor has an email app set up (many use Gmail or Outlook in the browser), and a mailto: link
+  // can't open from inside the website's iframe. So offer the ways to write, as real links the visitor clicks.
+  const old = body.querySelector('.inq');
+  if (old) { old.remove(); return; }
+  const to = GALLERY.inquireEmail;
+  const text = `Hello,\n\nI am interested in "${w.title}" by ${w.artist}${w.price ? ` (${w.price})` : ''}, shown in ${GALLERY.exhibition} at ${GALLERY.gallery}.\n\nThank you,\n`;
+  const q = s => encodeURIComponent(s);
+  const box = el('div', 'inq');
+  box.append(el('p', 'inq-t', 'Write to the gallery with'));
+  const row = el('div', 'inq-row');
+  const link = (label, href, top) => {
+    const l = el('a', '', label); l.href = href;
+    if (top) l.target = '_top'; else { l.target = '_blank'; l.rel = 'noopener'; }
+    l.onclick = () => { stopTour(); copyText(subject); };
+    row.append(l);
+  };
+  link('Email app', `mailto:${to}?subject=${q(subject)}&body=${q(text)}`, true);
+  link('Gmail', `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to)}&su=${q(subject)}&body=${q(text)}`);
+  link('Outlook', `https://outlook.live.com/mail/0/deeplink/compose?to=${q(to)}&subject=${q(subject)}&body=${q(text)}`);
+  box.append(row);
+  const addr = el('p', 'inq-a');
+  addr.append(document.createTextNode('Or write to '));
+  const copy = el('button', 'inq-copy', to);
+  copy.title = 'Copy the address and subject';
+  copy.onclick = () => { copyText(`${to}\n${subject}`); toast(`Copied ${to} and the subject: ${subject}`); };
+  addr.append(copy, document.createTextNode(` · subject: ${subject}`));
+  box.append(addr);
+  (anchor || body.querySelector('.actions')).after(box);
 }
 function copyText(text) {
   try { if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).catch(() => fallbackCopy(text)); return; } } catch (e) {}
@@ -1218,7 +1242,7 @@ function showWork(w) {
       b.append(pr);
     }
     const act = el('div', 'actions');
-    act.append(button('Inquire', () => inquire(w), true), button('Zoom', () => openViewer(imgUrl(w.showBack && w.backSrc ? w.backSrc : w.src, 2500), [w.title, w.artist, w.price].filter(Boolean).join(' — '))));
+    act.append(button('Inquire', () => inquire(w, act), true), button('Zoom', () => openViewer(imgUrl(w.showBack && w.backSrc ? w.backSrc : w.src, 2500), [w.title, w.artist, w.price].filter(Boolean).join(' — '))));
     if (w.video) act.append(button('Watch video', () => openVideo(w.fullVideo || w.video, [w.title, w.artist].join(' — '))));
     if (w.display === 'hanging') act.append(button('Other side', () => { w.showBack = !w.showBack; goTo(workTarget(w)); }));
     b.append(act);
