@@ -5,16 +5,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Surface · Nxera Art Gallery</title>
-<link rel="stylesheet" href="../engine/gallery.css?v=6">
+<link rel="stylesheet" href="../engine/gallery.css?v=7">
 </head>
 <body>
 <script type="module">
-import { startGallery } from '../engine/gallery.js?v=6';
+import { startGallery } from '../engine/gallery.js?v=7';
 
 const ASSETS = {
   "poster": "assets/poster.jpg",
   "ero_iamu": "assets/ero-iamu.jpg",
-  "domingos_red_rust": "assets/domingos-red-rust.jpg"
+  "domingos_red_rust": "assets/domingos-red-rust.jpg",
+  "kara_case1": "assets/kara-case1.jpg",
+  "kara_case2": "assets/kara-case2.jpg",
+  "kara_case345": "assets/kara-case345.jpg",
+  "pinar_mira": "assets/pinar-mira.jpg",
+  "pinar_ocean": "assets/pinar-ocean.jpg"
 };
 
 /* =====================================================================
@@ -48,6 +53,9 @@ const ASSETS = {
      walk around it; the panel gets an "Other side" button.
    - fullVideo (optional): a different .mp4 for the "Watch video" button,
      e.g. the full-length HD version, while the wall plays the short one.
+   - display: 'wallsculpture' with parts: wall-mounted sculptures. Each part
+     is a flat cut-out on the wall (wall:) plus an optional head that stands
+     out from it and shows the photo taken from the visitor's side (views).
    - videoInset: [left, top, right, bottom] (fractions of the image) plays
      the video inside that part of the work instead of over the whole work.
    ===================================================================== */
@@ -72,7 +80,7 @@ const GALLERY = {
   lettering: '#4a1416',       // artist names on the wall, in the poster's oxblood
   floor: 'concrete',
   floorColor: '#55565a',      // charcoal concrete
-  roomScale: 0.65,            // a smaller, lower hall than Surface 2 (1 = full size)
+  roomScale: 0.72,            // a smaller, lower hall than Surface 2 (1 = full size)
   artScale: 1.6,              // hang works larger than life so they read well on screen (1 = true size)
   minSize: 1.1,               // small works hang at least 1.1 m on their long side
   fillWalls: true,            // spread the artists out so every wall is used
@@ -97,14 +105,14 @@ Rather than offering definitive interpretations, SURFACE invites audiences to lo
 };
 
 const ARTISTS = [
-  // Still to add when details arrive: M. Kara, Pınar Tuba Biçmen.
+  // All 30 artists.
   {
     name: 'Washington Rhodes',
     about: `In the Surface Exhibition at Nxera Art Gallery, contemporary artist Washington Rhodes presents a powerful interrogation of the physical and metaphorical boundaries that define the human experience. Through his evocative anthropomorphic series, Rhodes explores the "surface" as a site of both containment and resistance. Central to his practice is the recurring "box motif"; a potent symbol used to challenge and dismantle the restrictive societal narratives often imposed upon communities of color.
 
 Drawing from his transformative tenure as an educator in underserved communities, Rhodes infuses his compositions with a raw, urgent social commentary. His work transcends mere representation, utilizing visually compelling forms to invite viewers into a dialogue on the human condition across space and time. By reimagining the surface of the canvas as a landscape for introspection and justice, Rhodes offers a fresh, emotionally resonant perspective that aligns with Nxera’s mission to showcase the "raw, the real, and the layered."`,
     works: [
-      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/b5ae4305-c67e-4d80-8fca-3556b55bde8e/Washington+Rhodes-+I+know+why+the+Blue+Boy+Sings.jpg?format=2500w', title: 'I Know Why the Caged Bird Sings', year: '', medium: 'Acrylic on canvas', size: '24 × 36 in', price: '$4,800', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/b5ae4305-c67e-4d80-8fca-3556b55bde8e/Washington+Rhodes-+I+know+why+the+Blue+Boy+Sings.jpg?format=2500w', title: 'I Know Why the Caged Bird Sings', year: 'July 2025', medium: 'Acrylic on canvas', size: '24 × 36 in', price: '$4,800', frame: 'none' },
     ],
   },
   {
@@ -129,7 +137,7 @@ In this exhibition, Takeda’s mastery lies in the weight of the deliberate brus
 
 Within the context of Surface, Takeda invites us to look beneath the pigment. His work is a reminder that there are no unconditional in our world, urging the viewer to ascertain the true value of their surroundings through the raw, unrefined essence of his craft.`,
     works: [
-      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/8d525e6d-3590-4392-98b2-00a041aa85b6/Keisuke+Takeda+-+2.JPG?format=2500w', title: 'Sound of Summer Dawn (Inspired by an artist of dancer Megan Castro)', year: 'July 2025', medium: 'Cocoa with medium on cotton, double-sided', size: '160 × 90 cm', price: '$1,202', frame: 'none', description: 'A double-sided work, hung from the ceiling: walk around it, or use “Other side”. Documentation film: youtu.be/2w8Fn1Jtt2g', display: 'hanging', backSrc: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/147e8064-9056-40db-a9e4-aad094b26e36/Keisuke+Takeda+-+3.JPG?format=2500w' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/8d525e6d-3590-4392-98b2-00a041aa85b6/Keisuke+Takeda+-+2.JPG?format=2500w', title: 'Sound of Summer Dawn', year: 'July 2025', medium: 'Cocoa with the medium on cotton', size: '36 × 63 in', price: '$1,250', frame: 'none', hang: 1.25, description: 'A double-sided work on cotton, inspired by the dancer Megan Castro. It hangs from the ceiling and turns slowly: walk around it, or use “Other side”. Documentation film: youtu.be/2w8Fn1Jtt2g', display: 'hanging', backSrc: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/147e8064-9056-40db-a9e4-aad094b26e36/Keisuke+Takeda+-+3.JPG?format=2500w' },
     ],
   },
   {
@@ -174,6 +182,38 @@ In Doğan’s practice, the "surface" is a playground for the fundamental elemen
 For the Red & White spotlight, Doğan presents works that explore the "texture of the everyday." His compositions are not merely scenes, but sensory encounters, where the warmth of the Turkish sun and the cool shadows of memory converge. We invite you to experience the life-affirming clarity of an artist who has spent a lifetime mastering the subtle dialogue between the eye, the light, and the painted surface.`,
     works: [
       { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/e3609ccc-85df-4740-acf9-27b75867d0cb/Ahmet+Ru%CC%88s%CC%A7tu%CC%88+Dog%CC%86an+-+Gypsy+girl+playing+the+accordion.jpg?format=2500w', title: 'The girl playing the accordion at the marketplace', year: '2025', medium: 'Oil on canvas', size: '35 × 40 in (90 × 110 cm)', price: '$600', frame: 'none' },
+    ],
+  },
+  {
+    name: 'M. Kara',
+    about: `Artist & Curator
+
+M. Kara is a contemporary artist and curator whose practice explores identity, memory, and visibility through painting, sculpture, and mixed-media installation. Working with materials such as burlap, thread, rope, sand, fabric, and acrylic, she creates layered surfaces that function as both physical structures and psychological spaces.
+
+Her ongoing Case Series investigates the human condition through fragmented portraits and sculptural forms that exist between concealment and exposure. Layers of material partially obscure the figure, revealing identity as something continuously shaped, disrupted, and reconstructed.
+
+In works ranging from sculptural installations to mixed-media pieces on fabric and reclaimed bedsheets, Kara approaches surface as an archive of memory. Through stitching, layering, and material intervention, she examines what remains hidden beneath the surfaces we construct and what ultimately insists on being seen.`,
+    works: [
+      { src: ASSETS.kara_case1, title: 'Case No: 1', year: '2026', medium: 'Mixed technique on canvas', size: '36 × 48 in', price: '$2,800', frame: 'none', sold: true },
+      { src: ASSETS.kara_case2, title: 'Case No: 2', year: '2026', medium: 'Mixed technique on fabric sheet', size: '66 × 104 in', price: '$2,000', frame: 'none' },
+      { src: ASSETS.kara_case345, title: 'Case No: 3, 4, 5', year: 'July 2025', medium: 'Mixed-media sculptural installation', size: '', price: '$1,800', frame: 'none', display: 'wallsculpture', gap: 0.55, description: 'Three wall-mounted heads with thread, wire and cord. Walk past them: each head turns to you and shows the side you are looking from.', parts: [
+      { wall: 'assets/kara-case3-wall.webp', width: 1.554, height: 2.1, bottom: 0,
+        head: { x: 0.47, top: 0.065, width: 0.2, views: [['assets/kara-case3-left.webp', -0.7], ['assets/kara-case3-front.webp', 0], ['assets/kara-case3-right.webp', 0.7]] } },
+      { wall: 'assets/kara-case4-wall.webp', width: 1.233, height: 0.995, bottom: 0.795,
+        head: { x: 0.4265, top: 0.0161, width: 0.21, views: [['assets/kara-case4-left.webp', -0.7], ['assets/kara-case4-front.webp', 0], ['assets/kara-case4-right.webp', 0.7]] } },
+      { wall: 'assets/kara-case5-wall.webp', width: 1.048, height: 1.405, bottom: 0.698,
+        head: { x: 0.4972, top: 0.1834, width: 0.228, views: [['assets/kara-case5-left.webp', -0.7], ['assets/kara-case5-front.webp', 0], ['assets/kara-case5-right.webp', 0.7]] } },
+    ] },
+    ],
+  },
+  {
+    name: 'Pınar Tuba Biçmen',
+    about: `In the Surface Exhibition at Nxera Art Gallery, award-winning Turkish artist Pınar Tuba Biçmen presents a visual narrative of spiritual strength and the reclamation of identity. Based in Istanbul, Biçmen defines her art as an "inner journey," utilizing a minimalist visual language to explore the layers of suppressed identities and the struggle for liberation. For Biçmen, the "surface" of the canvas is a resonant field where every brushstroke acts as an echo of an inner voice, and every color serves as a carefully chosen symbol of the female soul.
+
+Recognized as the 2025 Best Painting Artist of the Year and a recipient of the Emirates IPA Art Award, Biçmen’s work has graced prestigious stages from Dubai to Rome and New York. Her figurative compositions transcend the personal, turning the female body into a universal symbol of transformation and resilience. Her contribution to Surface invites viewers into a poetic, "raw and real" dialogue, challenging them to look beyond the minimalist exterior to discover the profound spiritual depth and emotional sincerity that define her globally acclaimed practice.`,
+    works: [
+      { src: ASSETS.pinar_mira, title: 'Mira', year: '2025', medium: 'Oil on canvas', size: '39 × 39 in', price: '$2,000', frame: 'none' },
+      { src: ASSETS.pinar_ocean, title: 'Ocean', year: '2025', medium: 'Oil on canvas', size: '32 × 39 in', price: '$1,800', frame: 'none' },
     ],
   },
   {
@@ -255,7 +295,7 @@ In this exhibition, Uçku’s canvases act as psychological landscapes. Her use 
 
 We invite you to experience Uçku’s captivating exploration of the unknown, where every brushstroke seeks to decode the silent language of the cosmos.`,
     works: [
-      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/68580427-ad3d-4fb7-b879-b7e2972c03ad/Blue+Rose.png?format=2500w', title: 'Blue Rose', year: '', medium: '', size: '38.5 × 38.5 in', price: '$3,400', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/68580427-ad3d-4fb7-b879-b7e2972c03ad/Blue+Rose.png?format=2500w', title: 'Blue Rose', year: '2020', medium: 'Acrylic on canvas', size: '39 × 39 in', price: '$2,000', frame: 'none' },
     ],
   },
   {
@@ -341,7 +381,7 @@ As part of our commitment to amplifying diverse global voices, Aydogan’s immer
 
 We invite you to experience I am U—an evocative exploration of depth that does not merely sit on a wall, but pulses with a bold, honest resonance.`,
     works: [
-      { src: ASSETS.ero_iamu, title: 'IamU', year: '', medium: 'Mixed media with embedded video', size: '', price: '$1,770', frame: 'none', hang: 1.1, video: 'ero-iamu.mp4', fullVideo: 'ero-i-am-you-hd.mp4', videoInset: [0.255, 0.428, 0.665, 0.6] },
+      { src: ASSETS.ero_iamu, title: 'I am U', year: '2025', medium: 'Video installation on painted canvas', size: '20 × 24 in', price: '$1,700', frame: 'none', video: 'ero-iamu.mp4', fullVideo: 'ero-i-am-you-hd.mp4', videoInset: [0.255, 0.428, 0.665, 0.6] },
     ],
   },
   {
@@ -352,7 +392,7 @@ In his featured series, Gravity of Lines, Jamil evolves the traditions of classi
 
 These works capture a delicate tension between chaos and order. Each cluster of lines appears to move under an invisible gravitational pull—colliding, accumulating, and dissolving across the canvas. Rather than dictating a fixed narrative, Jamil invites viewers to treat the act of looking as an act of reading. In this space, meaning is not imposed by the artist but discovered by the observer, allowing the surface to become a mirror for personal reflection, memory, and emotion.`,
     works: [
-      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/8a0c53c6-cfa2-41e7-836b-f96ffc2a13ec/presence+of+absence.jpg?format=2500w', title: 'The Gravity of Lines – Presence of Absence', year: '2018', medium: 'Oil on canvas', size: '36 × 36 in', price: '$5,000', frame: 'none' },
+      { src: 'https://images.squarespace-cdn.com/content/v1/6868161318f03c46998596ab/8a0c53c6-cfa2-41e7-836b-f96ffc2a13ec/presence+of+absence.jpg?format=2500w', title: 'The Gravity of Lines – Presence of Absence', year: '2018', medium: 'Oil on canvas', size: '36 × 36 in', price: '$4,500', frame: 'none' },
     ],
   },
   {

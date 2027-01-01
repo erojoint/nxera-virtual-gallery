@@ -575,6 +575,7 @@ await Promise.all(WORKS.map(w => probe(w.src).then(aspect => {
 const ART_SCALE = clamp(GALLERY.artScale || 1, 0.5, 2);
 // GALLERY.minSize (metres): small works are hung at least this big on their long side, so they still read on the wall
 const MIN_LONG = GALLERY.minSize || 0;
+const SCULPT_SCALE = Math.sqrt(ART_SCALE);                 // sculptures grow less than flat works
 // Pedestal sets for sculptures: [width, depth, height, distance out from the wall] in metres.
 const PED_SETS = {
   1: [[0.5, 0.5, 1.0, 0.7]],
@@ -595,6 +596,14 @@ for (const w of WORKS) {
     }
     continue;
   }
+  if (w.display === 'wallsculpture') {
+    const S = SCULPT_SCALE, gap = (w.gap ?? 0.5) * S;
+    w.w = w.parts.reduce((s, p) => s + p.width * S, 0) + gap * (w.parts.length - 1);
+    w.sTop = Math.max(...w.parts.map(p => (p.bottom + p.height) * S));
+    w.sBottom = Math.min(...w.parts.map(p => p.bottom * S));
+    w.h = 2 * Math.max(0.35, w.sTop - CENTER);
+    continue;
+  }
   if (w.video && !w.videoInset) w.aspect = w.videoAspect || 16 / 9;           // screens take the video's shape
   const L = Math.max((w.hang || w.width || sizeLong(w.size) || 1.0) * ART_SCALE, MIN_LONG);
   let ww = w.aspect >= 1 ? L : L * w.aspect, hh = ww / w.aspect;
@@ -607,12 +616,13 @@ const GAP = 0.7, ARTIST_GAP = 1.7;
 const hangY = w => Math.max(CENTER, (DADO ? DADO + 0.2 : 0.3) + w.h / 2);
 const artistInfo = ARTISTS.map(() => ({}));
 // a hanging work takes only its lead-in (label, then the work) plus a little room after it
-const slotW = w => w.display === 'hanging' ? w.lead + 0.4 : w.w + LABEL_GAP + LABEL_W + 0.06;
+const slotW = w => w.display === 'hanging' ? w.lead + 0.4 + w.w / 2 : w.w + LABEL_GAP + LABEL_W + 0.06;
 
 const SIGNS = ARTISTS.map(a => makeSign(a.name));
 // a hanging work stands out from the wall, so hang it past the artist's name to keep the name in view
 ARTISTS.forEach((a, ai) => WORKS.filter(w => w.ai === ai).forEach((w, j) => {
-  if (w.display === 'hanging') w.lead = Math.max(LABEL_W + LABEL_GAP + 0.5, j === 0 ? SIGNS[ai].w + 0.4 : 0);
+  // it turns, so leave half its width clear on each side of the hanging point
+  if (w.display === 'hanging') w.lead = Math.max(LABEL_W + LABEL_GAP + 0.5, j === 0 ? SIGNS[ai].w + 0.4 : 0) + w.w / 2;
 }));
 
 // Plan where everything goes along the walls. m stretches the space between artists.
@@ -828,42 +838,132 @@ function buildPedestals(w, group) {
 /* ---------- double-sided work hung from the ceiling, standing out from the wall ---------- */
 const HANG_OUT = 0.45;                                    // gap between the wall and the near edge of the work
 const wireMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+const hangers = [];                                       // hanging works that turn slowly
+function clothGeometry(w, back) {
+  // a cotton sheet hanging in a soft S-curve, like cloth moving in the air
+  const g = new THREE.PlaneGeometry(w.w, w.h, 32, 8), p = g.attributes.position, uv = g.attributes.uv;
+  const amp = w.curve ?? Math.min(0.12, w.w * 0.09);
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) / w.w + 0.5, v = p.getY(i) / w.h + 0.5;
+    p.setZ(i, amp * Math.sin(u * Math.PI * 2 - 0.6) * (0.75 + 0.25 * (1 - v)));   // more sway at the bottom
+    if (back) uv.setX(i, 1 - uv.getX(i));                  // so the back image reads the right way round
+  }
+  g.computeVertexNormals();
+  return g;
+}
 function buildHanging(w, group) {
   group.updateMatrixWorld(true);
   const gy = group.position.y, zc = HANG_OUT + w.w / 2;
-  const side = (src, rot) => {
-    const mat = new THREE.MeshBasicMaterial({ color: 0xd9d6d0 });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w.w, w.h), mat);
-    m.rotation.y = rot; m.position.set(rot > 0 ? 0.004 : -0.004, 0, zc);
-    m.userData = { kind: 'work', i: w.i, back: rot < 0 };
-    group.add(m); clickables.push(m);
+  const pivot = new THREE.Group();                          // turns around the hanging point
+  pivot.position.set(0, 0, zc);
+  group.add(pivot);
+  const face = new THREE.Group(); face.rotation.y = Math.PI / 2;   // front faces along the wall (+x) at rest
+  pivot.add(face);
+  const side = (src, back) => {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xd9d6d0, side: back ? THREE.BackSide : THREE.FrontSide });
+    const m = new THREE.Mesh(clothGeometry(w, back), mat);
+    m.userData = { kind: 'work', i: w.i, back };
+    face.add(m); clickables.push(m);
     texLoader.load(imgUrl(src, TEX_W), tex => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true;
     }, undefined, () => console.warn('Could not load', src));
   };
-  side(w.src, Math.PI / 2);                                // front faces along the wall (+x)
-  side(w.backSrc || w.src, -Math.PI / 2);                  // back faces the other way
-  // hanging rod along the top and two wires to the ceiling
-  const rod = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.025, w.w + 0.06), wireMat);
-  rod.position.set(0, w.h / 2 + 0.012, zc); group.add(rod);
+  side(w.src, false);
+  side(w.backSrc || w.src, true);
+  // hanging rod and two wires to the ceiling (they turn with the work)
+  const rod = new THREE.Mesh(new THREE.BoxGeometry(w.w + 0.06, 0.022, 0.022), wireMat);
+  rod.position.set(0, w.h / 2 + 0.011, 0); face.add(rod);
   const wireLen = RH - (gy + w.h / 2);
-  for (const dz of [-w.w / 2 + 0.03, w.w / 2 - 0.03]) {
+  for (const dx of [-w.w / 2 + 0.03, w.w / 2 - 0.03]) {
     const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, wireLen, 6), wireMat);
-    wire.position.set(0, w.h / 2 + wireLen / 2, zc + dz); group.add(wire);
+    wire.position.set(dx, w.h / 2 + wireLen / 2, 0); face.add(wire);
   }
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, w.w * 1.1), shadowMat);
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(w.w * 0.6, 32), shadowMat);
   sh.rotation.x = -Math.PI / 2; sh.position.set(0, -gy + 0.003, zc); group.add(sh);
-  // keep visitors from walking through it
-  const a = group.localToWorld(new V3(-0.06, 0, HANG_OUT)), b = group.localToWorld(new V3(0.06, 0, HANG_OUT + w.w));
-  RECTS.push({ x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) });
-  w.clothPos = group.localToWorld(new V3(0, 0, zc));
+  // keep visitors out of the circle it turns in
+  const r = w.w / 2 + 0.08, c = group.localToWorld(new V3(0, 0, zc));
+  RECTS.push({ x0: c.x - r, x1: c.x + r, z0: c.z - r, z1: c.z + r });
+  w.clothPos = c;
   w.sideDir = new V3(1, 0, 0).transformDirection(group.matrixWorld).setY(0).normalize();
+  hangers.push({ w, pivot, angle: seeded(w.i) * Math.PI * 2, speed: w.spin ?? 0.12 });   // radians per second
   const plaque = makePlaque(w);
   plaque.position.set(-w.lead + LABEL_W / 2, 1.3 - gy, 0.003);
   w.labelX = 0;
   group.add(plaque);
   if (++texDone >= Math.min(10, WORKS.length)) ready();
+}
+
+/* ---------- wall sculptures: pieces on the wall with heads that stand out from it ---------- */
+const turners = [];                                       // heads that follow the visitor and show the nearest view
+function buildWallSculpture(w, group) {
+  group.updateMatrixWorld(true);
+  const gy = group.position.y, S = SCULPT_SCALE;
+  const baseYaw = Math.atan2(w.normal.x, w.normal.z);
+  let x = -w.w / 2;
+  w.parts.forEach((p, pi) => {
+    const dw = p.width * S, dh = p.height * S, bottom = p.bottom * S;
+    const cx = x + dw / 2;
+    // the flat part on the wall (threads, wire, cord)
+    texLoader.load(p.wall, tex => {
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(dw, dh), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3 }));
+      m.position.set(cx, bottom + dh / 2 - gy, 0.006);
+      m.userData = { kind: 'work', i: w.i };
+      group.add(m); clickables.push(m); pickables.push(m);
+    }, undefined, () => console.warn('Could not load', p.wall));
+    // the head, standing out from the wall
+    if (p.head) {
+      const h = p.head, hx = x + h.x * dw, topY = bottom + dh * (1 - h.top);
+      const views = h.views.map(([src, yaw]) => ({ src, yaw, tex: null }));
+      const front = views.reduce((a, v) => Math.abs(v.yaw) < Math.abs(a.yaw) ? v : a, views[0]);
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.35, color: 0xffffff });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+      mesh.visible = false;
+      mesh.userData = { kind: 'work', i: w.i };
+      scene.add(mesh); clickables.push(mesh);
+      const t = { mesh, views, baseYaw, tangent: new V3(1, 0, 0).transformDirection(group.matrixWorld).setY(0).normalize(), cur: null, H: 0, width: h.width * S };
+      Promise.all(views.map(v => texLoader.loadAsync(v.src).then(tx => { tx.colorSpace = THREE.SRGBColorSpace; v.tex = tx; }).catch(() => {}))).then(() => {
+        if (!front.tex) return;
+        t.H = t.width * front.tex.image.height / front.tex.image.width;            // height set by the front view
+        const centre = group.localToWorld(new V3(hx, topY - t.H / 2 - gy, (h.out ?? 0.12) * S));
+        mesh.position.copy(centre);
+        const sh = new THREE.Mesh(new THREE.PlaneGeometry(t.width * 1.5, t.H * 1.15), shadowMat);
+        sh.position.set(hx + 0.03, topY - t.H * 0.58 - gy, 0.004); group.add(sh);
+        turners.push(t); mesh.visible = true;
+      });
+    }
+    x += dw + (w.gap ?? 0.5) * S;
+  });
+  const plaque = makePlaque(w);
+  w.labelX = w.w / 2 + LABEL_GAP + LABEL_W / 2;
+  plaque.position.set(w.labelX, 1.3 - gy, 0.003);
+  group.add(plaque);
+  if (++texDone >= Math.min(10, WORKS.length)) ready();
+}
+function updateTurners() {
+  for (const t of turners) {
+    const d = pos.clone().sub(t.mesh.position); d.y = 0;
+    const want = Math.atan2(d.x, d.z);
+    let rel = want - t.baseYaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+    t.mesh.rotation.y = t.baseYaw + clamp(rel, -0.55, 0.55);
+    // pick the photo taken from the nearest side (yaw: + = visitor on the right)
+    const v = t.views.filter(v => v.tex).reduce((a, v) => Math.abs(v.yaw - rel) < Math.abs(a.yaw - rel) ? v : a);
+    if (v !== t.cur) {
+      t.cur = v; t.mesh.material.map = v.tex; t.mesh.material.needsUpdate = true;
+      t.mesh.scale.set(t.H * v.tex.image.width / v.tex.image.height, t.H, 1);
+    }
+  }
+}
+function updateHangers(dt) {
+  const focus = mode === 'work' && STOPS[current] && STOPS[current].kind === 'work' ? STOPS[current].i : -1;
+  for (const h of hangers) {
+    if (focus === h.w.i) {                                  // being looked at: settle so the chosen face is square on
+      const target = Math.round(h.angle / (Math.PI * 2)) * Math.PI * 2;
+      h.angle += (target - h.angle) * Math.min(1, dt * 2.5);
+    } else h.angle += h.speed * dt;
+    h.pivot.rotation.y = h.angle;
+  }
 }
 let texDone = 0;
 const ready = () => loaderEl.classList.add('hidden');
@@ -880,6 +980,7 @@ for (const w of WORKS) {
   group.add(pool);
   if (w.display === 'pedestal') { buildPedestals(w, group); continue; }
   if (w.display === 'hanging') { buildHanging(w, group); continue; }
+  if (w.display === 'wallsculpture') { buildWallSculpture(w, group); continue; }
 
   const style = String(w.frame || 'none').toLowerCase();
   let front, edge = 0, side = null;
@@ -1008,7 +1109,7 @@ function goTo(t) {
   const f = updateLayout();
   const tv = Math.tan(THREE.MathUtils.degToRad(FOV) / 2), th = tv * camera.aspect;
   const spanW = innerWidth >= 820 ? 2 * Math.max(t.w / 2, t.right || 0) + 0.15 : t.w * 1.08;
-  const dist = Math.max(0.8, t.h * 1.18 / (2 * tv * f.fy), spanW * 1.0 / (2 * th * f.fx));
+  const dist = Math.max(0.8, t.minDist || 0, t.h * 1.18 / (2 * tv * f.fy), spanW * 1.0 / (2 * th * f.fx));
   const to = clampPos(t.pos.clone().addScaledVector(t.normal, dist).setY(EYE));
   const d = Math.hypot(to.x - t.pos.x, to.z - t.pos.z);
   animateTo(to, Math.atan2(t.normal.x, t.normal.z), Math.atan2(t.pos.y - EYE, d),
@@ -1018,6 +1119,10 @@ function workTarget(w) {
   if (w.display === 'hanging') {
     // look at one face from the side; w.showBack turns to the other face
     return { pos: w.clothPos.clone(), normal: w.sideDir.clone().multiplyScalar(w.showBack ? -1 : 1), w: w.w + 0.2, h: w.h + 0.2 };
+  }
+  if (w.display === 'wallsculpture') {
+    const top = w.sTop + 0.1, bottom = Math.max(0.15, w.sBottom);
+    return { pos: w.pos.clone().setY((top + bottom) / 2), normal: w.normal, w: w.w + 0.2, h: top - bottom, right: w.labelX + LABEL_W / 2 + 0.05 };
   }
   if (w.display === 'pedestal') {
     // frame the tops of the pedestals and the pieces on them
@@ -1038,7 +1143,8 @@ function artistTarget(ai) {
   const sx = info.signPos.x - info.face.t.x * info.sign.w / 2, sz = info.signPos.z - info.face.t.z * info.sign.w / 2;
   const width = Math.max(info.sign.w, w.w + w.labelX);
   const c = new V3(sx + info.face.t.x * width / 2, mid, sz + info.face.t.z * width / 2);
-  return { pos: c, normal: w.normal, w: width, h: top - bottom };
+  // stand back far enough to be clear of a work hanging out from the wall
+  return { pos: c, normal: w.normal, w: width, h: top - bottom, minDist: w.display === 'hanging' ? HANG_OUT + w.w + 1.1 : 0 };
 }
 
 /* ---------- info panel ---------- */
@@ -1417,6 +1523,7 @@ renderer.setAnimationLoop(() => {
   camera.position.copy(pos);
   updateScreens(dt);
   for (const b of billboards) b.rotation.y = Math.atan2(pos.x - b.position.x, pos.z - b.position.z);
+  updateTurners(); updateHangers(dt);
   camera.rotation.set(pitch, yaw, 0);
   if (!lb.classList.contains('show') && !listEl.classList.contains('show')) renderer.render(scene, camera);
 });
