@@ -912,7 +912,7 @@ function buildWallSculpture(w, group) {
     // the flat part on the wall (threads, wire, cord)
     texLoader.load(p.wall, tex => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(dw, dh), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.3 }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(dw, dh), new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false }));
       m.position.set(cx, bottom + dh / 2 - gy, 0.006);
       m.userData = { kind: 'work', i: w.i };
       group.add(m); clickables.push(m); pickables.push(m);
@@ -927,14 +927,20 @@ function buildWallSculpture(w, group) {
       mesh.visible = false;
       mesh.userData = { kind: 'work', i: w.i };
       scene.add(mesh); clickables.push(mesh);
-      const t = { mesh, views, baseYaw, tangent: new V3(1, 0, 0).transformDirection(group.matrixWorld).setY(0).normalize(), cur: null, H: 0, width: h.width * S };
+      const t = { mesh, views, baseYaw, tangent: new V3(1, 0, 0).transformDirection(group.matrixWorld).setY(0).normalize(), cur: null, H: (h.height || 0) * S, width: (h.width || 0) * S };
       Promise.all(views.map(v => texLoader.loadAsync(v.src).then(tx => { tx.colorSpace = THREE.SRGBColorSpace; v.tex = tx; }).catch(() => {}))).then(() => {
         if (!front.tex) return;
-        t.H = t.width * front.tex.image.height / front.tex.image.width;            // height set by the front view
+        if (!t.H) t.H = t.width * front.tex.image.height / front.tex.image.width;  // head height: given, or from the front view's width
         const centre = group.localToWorld(new V3(hx, topY - t.H / 2 - gy, (h.out ?? 0.12) * S));
         mesh.position.copy(centre);
-        const sh = new THREE.Mesh(new THREE.PlaneGeometry(t.width * 1.5, t.H * 1.15), shadowMat);
-        sh.position.set(hx + 0.03, topY - t.H * 0.58 - gy, 0.004); group.add(sh);
+        // its shadow on the wall, cast by a light above and to the right
+        const fw = t.H * front.tex.image.width / front.tex.image.height;
+        if (h.shadow) texLoader.load(h.shadow, st => {
+          st.colorSpace = THREE.SRGBColorSpace;
+          const sh = new THREE.Mesh(new THREE.PlaneGeometry(fw * 1.24, t.H * 1.24), new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false }));
+          sh.position.set(hx - 0.07 * S, topY - t.H / 2 - 0.06 * S - gy, 0.01); group.add(sh);
+        });
+        else { const sh = new THREE.Mesh(new THREE.PlaneGeometry(fw * 1.5, t.H * 1.15), shadowMat); sh.position.set(hx + 0.03, topY - t.H * 0.58 - gy, 0.004); group.add(sh); }
         turners.push(t); mesh.visible = true;
       });
     }
