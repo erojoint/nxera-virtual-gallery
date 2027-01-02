@@ -56,8 +56,8 @@ const V3 = THREE.Vector3;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const isTouch = matchMedia('(pointer: coarse)').matches;
-// GALLERY.roomScale (0.65 – 1) makes the hall smaller for shows with fewer or smaller works.
-const SC = Math.min(1, Math.max(0.65, GALLERY.roomScale || 1));
+// GALLERY.roomScale (0.65 – 1.3): below 1 a smaller hall for shows with fewer or smaller works, above 1 a larger one.
+const SC = Math.min(1.3, Math.max(0.65, GALLERY.roomScale || 1));
 // GALLERY.ceiling: height of the hall in metres (default 5).
 const RX = 24 * SC, RZ = 14 * SC, RH = clamp(GALLERY.ceiling || 5, 4.6, 8);   // half-width, half-depth, height of the hall (metres)
 // The entrance wall shrinks a little in a smaller hall, and the partitions move out so the passages
