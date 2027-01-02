@@ -581,6 +581,12 @@ const ART_SCALE = clamp(GALLERY.artScale || 1, 0.5, 2);
 // GALLERY.minSize (metres): small works are hung at least this big on their long side, so they still read on the wall
 const MIN_LONG = GALLERY.minSize || 0;
 const SCULPT_SCALE = Math.sqrt(ART_SCALE);                 // sculptures grow less than flat works
+// where a wall-sculpture part starts: pieces on the floor grow upwards, pieces on
+// the wall grow around their middle, so w.scale makes them bigger without lifting them
+function partBottom(w, p) {
+  const S0 = SCULPT_SCALE, S = S0 * (w.scale ?? 1);
+  return p.bottom <= 0 ? p.bottom * S : (p.bottom + p.height / 2) * S0 - p.height * S / 2;
+}
 // Pedestal sets for sculptures: [width, depth, height, distance out from the wall] in metres.
 const PED_SETS = {
   1: [[0.5, 0.5, 1.0, 0.7]],
@@ -602,10 +608,10 @@ for (const w of WORKS) {
     continue;
   }
   if (w.display === 'wallsculpture') {
-    const S = SCULPT_SCALE, gap = (w.gap ?? 0.5) * S;
+    const S = SCULPT_SCALE * (w.scale ?? 1), gap = (w.gap ?? 0.5) * S;      // scale: per-work size change
     w.w = w.parts.reduce((s, p) => s + p.width * S, 0) + gap * (w.parts.length - 1);
-    w.sTop = Math.max(...w.parts.map(p => (p.bottom + p.height) * S));
-    w.sBottom = Math.min(...w.parts.map(p => p.bottom * S));
+    w.sTop = Math.max(...w.parts.map(p => partBottom(w, p) + p.height * S));
+    w.sBottom = Math.min(...w.parts.map(p => partBottom(w, p)));
     w.h = 2 * Math.max(0.35, w.sTop - CENTER);
     continue;
   }
@@ -903,11 +909,11 @@ function buildHanging(w, group) {
 const turners = [];                                       // heads that follow the visitor and show the nearest view
 function buildWallSculpture(w, group) {
   group.updateMatrixWorld(true);
-  const gy = group.position.y, S = SCULPT_SCALE;
+  const gy = group.position.y, S = SCULPT_SCALE * (w.scale ?? 1);
   const baseYaw = Math.atan2(w.normal.x, w.normal.z);
   let x = -w.w / 2;
   w.parts.forEach((p, pi) => {
-    const dw = p.width * S, dh = p.height * S, bottom = p.bottom * S;
+    const dw = p.width * S, dh = p.height * S, bottom = partBottom(w, p);
     const cx = x + dw / 2;
     // the flat part on the wall (threads, wire, cord)
     texLoader.load(p.wall, tex => {
@@ -1572,3 +1578,22 @@ addEventListener('resize', () => {
   if (lb.classList.contains('show')) vFit();
 });
 }
+
+/* ---------- keep panels on the part of the frame that is on screen ----------
+   Embedded in a page, the frame can be taller than the phone screen (or partly
+   scrolled away), so a panel pinned to its bottom would sit off screen. This
+   measures the hidden strips and moves the artist list, info sheet and hint in. */
+(function watchVisibleArea() {
+  if (!('IntersectionObserver' in window) || window.top === window) return;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1';
+  document.body.appendChild(probe);
+  const root = document.documentElement;
+  new IntersectionObserver(([e]) => {
+    const b = e.boundingClientRect, r = e.intersectionRect, seen = e.isIntersecting && r.height > 80;
+    const top = seen ? Math.max(0, Math.round(r.top - b.top)) : 0;
+    const bottom = seen ? Math.max(0, Math.round(b.bottom - r.bottom)) : 0;
+    root.style.setProperty('--hide-t', top + 'px');
+    root.style.setProperty('--hide-b', bottom + 'px');
+  }, { threshold: Array.from({ length: 51 }, (_, i) => i / 50) }).observe(probe);
+})();

@@ -5,11 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Surface 2 · Nxera Art Gallery</title>
-<link rel="stylesheet" href="../engine/gallery.css?v=11">
+<link rel="stylesheet" href="../engine/gallery.css?v=12">
 </head>
 <body>
 <script type="module">
-import { startGallery } from '../engine/gallery.js?v=11';
+import { startGallery } from '../engine/gallery.js?v=12';
 
 const ASSETS = {
   "kara_id": "assets/kara-id.jpg",
@@ -79,14 +79,19 @@ const GALLERY = {
   // Walls. For a plain white-cube look use:
   //   wallColor: 0xf3f1ed, skirtColor: 0xe6e2dc, lettering: '#111'
   // For a panelled lower wall (dado) set dadoHeight to e.g. 0.95.
-  wallColor: 0xc24a39,        // terracotta red
-  skirtColor: 0xb98a55,       // warm wood skirting board along the floor
+  wallColor: 0xece3d3,        // ivory, as in the Surface gallery
+  entranceColor: 0x4a1416,    // oxblood, front of the entrance wall only
+  skirtColor: 0x3b3a3a,       // charcoal skirting board
   dadoHeight: 0,              // panelled lower wall height in metres (0 = none)
   dadoColor: 0xa9ada6,        // panelled lower wall colour (when dadoHeight > 0)
   trimColor: 0x9b9f98,        // chair rail colour (when dadoHeight > 0)
-  lettering: '#f6f1ea',       // colour of the artist names on the wall
+  lettering: '#4a1416',       // artist names on the wall, in oxblood
   floor: 'concrete',          // 'concrete' (light polished), 'oak' floorboards, or 'grey'
-  floorColor: '#e6e4df',      // concrete colour (lighter = whiter)
+  floorColor: '#55565a',      // charcoal concrete
+  ceiling: 6,                 // a taller hall, as in the Surface gallery
+  windows: ['east'],          // the east wall is a big window over the street
+  windowView: '../surface/window-street.mp4',   // the same New York street film as the Surface gallery
+  windowHorizon: 0.55,        // where the street's horizon sits in the film (0 = top, 1 = bottom)
 };
 
 const STATEMENT = {
