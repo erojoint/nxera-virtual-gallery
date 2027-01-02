@@ -5,11 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Surface · Nxera Art Gallery</title>
-<link rel="stylesheet" href="../engine/gallery.css?v=12">
+<link rel="stylesheet" href="../engine/gallery.css?v=13">
 </head>
 <body>
 <script type="module">
-import { startGallery } from '../engine/gallery.js?v=12';
+import { startGallery } from '../engine/gallery.js?v=13';
 
 const ASSETS = {
   "poster": "assets/poster.jpg",
@@ -58,6 +58,7 @@ const ASSETS = {
      out from it and shows the photo taken from the visitor's side (views).
    - videoInset: [left, top, right, bottom] (fractions of the image) plays
      the video inside that part of the work instead of over the whole work.
+   - shape: 'round' hangs a round canvas (give it a square image of the circle).
    ===================================================================== */
 const GALLERY = {
   gallery: 'Nxera Art Gallery',
@@ -382,7 +383,7 @@ As part of our commitment to amplifying diverse global voices, Aydogan’s immer
 
 We invite you to experience I am U—an evocative exploration of depth that does not merely sit on a wall, but pulses with a bold, honest resonance.`,
     works: [
-      { src: ASSETS.ero_iamu, title: 'I am U', year: '2025', medium: 'Video installation on painted canvas', size: '20 × 24 in', price: '$1,700', frame: 'none', video: 'ero-iamu.mp4', fullVideo: 'ero-i-am-you-hd.mp4', videoInset: [0.255, 0.428, 0.665, 0.6] },
+      { src: ASSETS.ero_iamu, title: 'I am U', year: '2025', medium: 'Video installation on painted canvas', size: '20 × 24 in', price: '$1,700', frame: 'none', video: 'ero-iamu-screen.mp4', videoAspect: 1.986, fullVideo: 'ero-i-am-you-hd.mp4', videoInset: [0.255, 0.428, 0.665, 0.6] },
     ],
   },
   {

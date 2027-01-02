@@ -1001,7 +1001,14 @@ for (const w of WORKS) {
 
   const style = String(w.frame || 'none').toLowerCase();
   let front, edge = 0, side = null;
-  if (style === 'none') {
+  const round = w.shape === 'round';                         // a round canvas (tondo)
+  if (round) {
+    side = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.9 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(w.w / 2, w.w / 2, CANVAS_D, 72), side);
+    body.rotation.x = Math.PI / 2; body.position.z = CANVAS_D / 2;
+    group.add(body);
+    front = CANVAS_D + 0.001;
+  } else if (style === 'none') {
     side = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.9 });
     const body = new THREE.Mesh(new THREE.BoxGeometry(w.w, w.h, CANVAS_D), side);
     body.position.z = CANVAS_D / 2;
@@ -1014,7 +1021,7 @@ for (const w of WORKS) {
     front = 0.042; edge = FRAME_W;
   }
   const mat = new THREE.MeshBasicMaterial({ color: 0xd9d6d0 });
-  const pic = new THREE.Mesh(new THREE.PlaneGeometry(w.w, w.h), mat);
+  const pic = new THREE.Mesh(round ? new THREE.CircleGeometry(w.w / 2, 72) : new THREE.PlaneGeometry(w.w, w.h), mat);
   pic.position.z = front;
   pic.userData = { kind: 'work', i: w.i };
   group.add(pic); clickables.push(pic);
